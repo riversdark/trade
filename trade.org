@@ -333,7 +333,7 @@ other useful concepts, that I still don't know how to integrate:
 :REVIEW_DATA:
 | position | ease | box | interval | due                  |
 |----------+------+-----+----------+----------------------|
-| front    | 2.50 |   3 |     6.00 | 2026-11-09T03:49:05Z |
+| front    | 2.50 |   4 |    16.04 | 2026-11-25T08:41:23Z |
 :END:
 
 The booking system consists of three parts: the static account (holding at any specific moment), the accumulating ledger (the total trading history), and how to replay the ledger to get the account.
