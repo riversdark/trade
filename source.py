@@ -1,7 +1,8 @@
+import csv
+import http.client
+import json
 import sys
 import time
-import json
-import csv
 import urllib.error
 import urllib.request
 from datetime import date
@@ -23,7 +24,6 @@ DELAY = 0.35    # Seconds between symbol requests
 BATCH = 50      # symbols per quote request
 RETRIES = 3
 
-
 def market_code(symbol: str) -> str:
     """A-share symbol -> Tencent's market-prefixed code."""
     if symbol.startswith(("6", "9")):
@@ -40,12 +40,11 @@ def get(url: str, *, encoding: str = "utf-8") -> str:
                     urllib.request.Request(url, headers=HEADERS),
                     timeout=20) as response:
                 return response.read().decode(encoding, errors="replace")
-        except (urllib.error.URLError, OSError):
+        except (urllib.error.URLError, OSError, http.client.HTTPException):
             if attempt == RETRIES - 1:
                 raise
             time.sleep(DELAY * 2 ** attempt)
     raise AssertionError("unreachable")
-
 
 STORE = Path.home() / "git" / "notes" / "projects" / "trade" / "bars"
 SERIES = ("raw", "qfq")
@@ -117,8 +116,8 @@ def test() -> None:
                f"{date.today().isoformat()},{DEPTH},qfq")
     rows = json.loads(wire)["data"]["sz000528"]["qfqday"]
     assert rows
-    print(type(wire).__name__)
-    print(rows[0])
+    print(f"get returns {type(wire).__name__} type.")
+    print(f"First row response (OCHLV): {rows[0]}")
 
     assert market_code("000528") == "sz000528"
     assert market_code("600519") == "sh600519"
@@ -144,7 +143,6 @@ def test() -> None:
         assert names["000528"] and names["601226"]
         print(names)
     print("Source tests passed.")
-
 
 if __name__ == "__main__":
 

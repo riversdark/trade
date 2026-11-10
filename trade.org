@@ -242,6 +242,12 @@ This fetches Tencent responses and writes the local CSV snapshots. =market.py= r
 
 I've tried tushare and akshare before, but neither seem to have stable API accesses due to EastMoney limits. Tencent seems to work well (for the moment).
 
+symbol -> market_code -> HTTP request -> response text -> CSV rows/names -> snapshot.
+
+This is the only module in the project that opens a socket or writes the snapshot. Its CLI calls =refresh= explicitly; market reads the resulting files offline.
+
+Running =python source.py= executes the live fetch checks, which write only to temporary test directories. Persisting refreshed market data requires the explicit =refresh= command; a bare run never rewrites the local snapshot.
+
 ** endpoints
 
 Two Tencent endpoints, both verified working from this machine on 2026-09-29, both reached with the standard library (=urllib=, no pandas):
@@ -252,7 +258,7 @@ The daily-bar endpoint allows requests for up to 640 entries. Refreshes are pace
 
 Both endpoints use the same HTTP request approach. Pacing separates symbol requests, and exponential retry delays give transient connection failures a chance to recover without leaving a partial snapshot unnoticed.
 
-=RemoteDisconnected= is a subclass of =OSError=, so the retry catches the same failures that make the eastmoney route hopeless. The difference is that this endpoint answers on the second try.
+=RemoteDisconnected= is a subclass of =OSError=, so the retry catches the same failures that make the eastmoney route hopeless. =IncompleteRead=, a mid-response drop, is an =HTTPException= rather than an =OSError=, so the retry catches =HTTPException= as well. Either way, this endpoint answers on the second try.
 
 The endpoints add a prefix for the exchange: 6xxxxx and 9xxxxx are Shanghai, 4xxxxx and 8xxxxx Beijing, everything else Shenzhen.
 
@@ -260,11 +266,8 @@ The endpoints add a prefix for the exchange: 6xxxxx and 9xxxxx are Shanghai, 4xx
 
 The writers own the complete endpoint-to-file operation. =get= fetches the payload; each writer decodes its response and writes the snapshot in one step. The market module only reads these files, so importing =source= or =market= stays offline.
 
-** daily bar snapshots
 
 The endpoint row is =[date, open, close, high, low, volume]=. The CSV row is =[date, open, high, low, close, volume]=; the writer rearranges the prices and converts volume from a decimal string such as =222233.000= to an integer. No intermediate market objects are constructed.
-
-** instrument names
 
 =names.csv= is one shared file, so a subset refresh must preserve names for symbols not included in the request. The quote endpoint batches symbols and returns fixed-width, semicolon-separated records; the refresh parses these records, merges fetched names over the stored mapping, and writes the merged table.
 
@@ -272,18 +275,12 @@ Names are padded to fit the quote protocol's fixed-width fields, so whitespace i
 
 Refresh rewrites full raw and qfq histories because an adjustment can revise old rows. Name updates merge with the existing table so refreshing a subset does not erase names for the rest of the watchlist.
 
-** network boundary and CLI
-
-symbol -> market_code -> HTTP request -> response text -> CSV rows/names -> snapshot.
-
-This is the only module in the project that opens a socket or writes the snapshot. Its CLI calls =refresh= explicitly; market reads the resulting files offline.
-
-Running =python source.py= executes the live fetch checks, which write only to temporary test directories. Persisting refreshed market data requires the explicit =refresh= command; a bare run never rewrites the local snapshot.
-
 ** open questions
 
 - The endpoint-to-snapshot path is one writer per request: =get= supplies text, and the writer parses and stores it.
 - There is no recorded fetch date anywhere, so "when was this snapshot taken" is answerable only from the file's mtime. A =meta= row, or a =fetched.csv=, would make provenance explicit.
+- refresh currently fetches 640 bars and replace the old records, so some data are fetched repeatedly, and earlier data are lost.
+- we might need whole history of instrument to understand its evolution, but I'm not sure the data is available at this endpoint.
 - The script's no-argument =test()= calls live endpoints, so it needs network access and the returned rows change over time.
 * market (2)
 
