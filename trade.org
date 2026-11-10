@@ -385,14 +385,12 @@ Entries dated after =as_of= are ignored, so one ledger answers for any moment --
 
 Cash never needs to know which lot a sale consumed, so this is the sum of the flows rather than a side effect of matching. The =match= makes that literal: the two cases are exhaustive over =Entry=, so there is no branch for "some other kind of entry".
 
-: TODO inspect return type: why converted to tuple when we need list in lot_book? there seems to be some unnecessary roundtrip here. Perhaps we need some methods from lists?
-
 A lot bought on =as_of= is not yet available under T+1, so it is skipped. If the older lots cannot cover the sale, the ledger is wrong and we say so loudly rather than inventing shares.
 
 lot_book processes each fill in order and maintains a per-symbol “open lot” book:
 - A *BUY* appends a new open =Lot(date, quantity, price)= for that symbol.
 - A *SELL* does not append a lot. Instead it calls =sell_lots(...)= to consume existing lots FIFO for that symbol, then *replaces* the symbol’s list with the remaining lots.
-- At the end it converts each symbol’s remaining list of lots to a tuple, and removes symbols with no remaining lots.
+- At the end it removes symbols with no remaining lots. The working lists are frozen to tuples in =replay=, where the =Position=s are built.
 
 The =append= call is applied to the list stored in =book= for =fill.symbol= — not to =book= itself.
 

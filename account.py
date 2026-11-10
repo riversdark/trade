@@ -5,6 +5,7 @@ from enum import Enum
 
 from market import Money, Quantity
 
+
 @dataclass(frozen=True)
 class Lot:
     """One purchase: shares acquired at a price on a date."""
@@ -125,7 +126,7 @@ def cash_delta(entry: Entry) -> Money:
         case Fill(side=side, quantity=quantity, price=price):
             return side.sign * -quantity * price
 
-def sell_lots(lots: tuple[Lot, ...], quantity: Quantity, as_of: date) -> tuple[Lot, ...]:
+def sell_lots(lots: list[Lot], quantity: Quantity, as_of: date) -> list[Lot]:
     """Consume available lots in FIFO order, oldest first."""
     remaining = quantity
     result = []
@@ -137,9 +138,9 @@ def sell_lots(lots: tuple[Lot, ...], quantity: Quantity, as_of: date) -> tuple[L
             result.append(Lot(lot.purchase_date, lot.quantity - consumed, lot.price))
     if remaining:
         raise ValueError(f"not enough shares available to sell: {remaining}")
-    return tuple(result)
+    return result
 
-def lot_book(fills: tuple[Fill, ...]) -> dict[str, tuple[Lot, ...]]:
+def lot_book(fills: tuple[Fill, ...]) -> dict[str, list[Lot]]:
     """Fold fills into open lots per symbol: buys open, sells consume FIFO."""
     book: dict[str, list[Lot]] = {}
     for fill in fills:
@@ -147,29 +148,26 @@ def lot_book(fills: tuple[Fill, ...]) -> dict[str, tuple[Lot, ...]]:
             book.setdefault(fill.symbol, []).append(
                 Lot(fill.date, fill.quantity, fill.price))
         else:
-            book[fill.symbol] = list(
-                sell_lots(tuple(book.get(fill.symbol, ())), fill.quantity, fill.date)
-            )
-    return {symbol: tuple(lots) for symbol, lots in book.items() if lots}
+            book[fill.symbol] = sell_lots(book.get(fill.symbol, []), fill.quantity, fill.date)
+    return {symbol: lots for symbol, lots in book.items() if lots}
 
-def replay(ledger: Ledger, as_of: date, *,
-           names: dict[str, str],
-           prices: dict[str, Money]) -> Account:
+def replay(ledger, as_of, *, names: dict[str, str], prices: dict[str, Money]) -> Account:
     """Fold the ledger into the account state at `as_of`."""
     entries = [entry for entry in ledger if entry.date <= as_of]
     cash = sum(cash_delta(entry) for entry in entries)
     lots = lot_book(tuple(entry for entry in entries if isinstance(entry, Fill)))
+    # Freeze the working lists: Position holds an immutable tuple of lots.
     positions = tuple(
-        Position(symbol, names[symbol], open_lots, prices[symbol])
+        Position(symbol, names[symbol], tuple(open_lots), prices[symbol])
         for symbol, open_lots in lots.items()
     )
     return Account(cash, positions)
 
 def test() -> None:
     """Demonstrate account values, FIFO lots, and ledger replay."""
-    lots = (Lot(date(2026, 8, 20), 200, 11.1),
-            Lot(date(2026, 8, 21), 100, 8.7))
-    position = Position("TEST", "Test", lots, price=12.0)
+    lots = [Lot(date(2026, 8, 20), 200, 11.1),
+            Lot(date(2026, 8, 21), 100, 8.7)]
+    position = Position("TEST", "Test", tuple(lots), price=12.0)
     assert position.quantity == 300
     assert position.value == 3600.0
     assert math.isclose(position.cost, 10.3)
@@ -244,16 +242,16 @@ def test() -> None:
     left = sell_lots(lots, 250, date(2026, 8, 22))
     assert [lot.quantity for lot in left] == [50]
     assert left[0].price == 8.7
-    assert sell_lots(lots, 300, date(2026, 8, 22)) == ()
+    assert sell_lots(lots, 300, date(2026, 8, 22)) == []
     try:
         sell_lots(lots, 250, date(2026, 8, 21))
     except ValueError as error:
         assert "not enough shares" in str(error)
     else:
         assert False, "today's lot should not be available under T+1"
-    more_lots = (Lot(date(2026, 8, 20), 200, 11.1),
+    more_lots = [Lot(date(2026, 8, 20), 200, 11.1),
                  Lot(date(2026, 8, 20), 300, 11.1),
-                 Lot(date(2026, 8, 21), 100, 8.7))
+                 Lot(date(2026, 8, 21), 100, 8.7)]
     more_left = sell_lots(more_lots, 250, date(2026, 8, 22))
     assert [lot.quantity for lot in more_left] == [250, 100]
     print(f"sell lots: 250 of [200, 100] leaves {[lot.quantity for lot in left]}")
