@@ -14,6 +14,7 @@ from math import isclose
 
 from market import Instrument, Market, gather
 
+
 @dataclass(frozen=True)
 class Belief:
     """A return estimate and current raw price for one instrument."""

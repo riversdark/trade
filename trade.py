@@ -6,9 +6,9 @@ market comes from the local snapshot.
 """
 from datetime import date
 
-from market import gather, load_names, mark
-from account import Account, LEDGER, replay, Side
+from account import LEDGER, Account, Side, replay
 from inference import infer
+from market import gather, load_names, mark
 from orders import Orders, Rules, rebalance
 
 

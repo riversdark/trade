@@ -44,7 +44,7 @@ Data lives outside the code: `bars/raw/` and `bars/qfq/` hold one CSV per symbol
 
 ## script conventions
 
-- Order definitions by dependency. Keep imports and types before functions that use them, so the script reads top to bottom.
+- Order definitions by dependency so the script reads top to bottom. Import order is managed by ruff (isort); run `.venv/bin/ruff check --fix .` to fix or verify.
 - Keep explanations close to the code. Use brief comments and one-line docstrings for local intent; put longer design reasoning in `trade.org`.
 - Keep examples small and offline by default. Each module's `test()` should be a runnable demonstration under `if __name__ == "__main__":`. The deliberate exception is `source.py`, whose no-argument checks call live endpoints and write only to temporary test directories.
 - Use exact `==` for quantities, cash, and marked values that are integer sums. Use `math.isclose` for divided values such as cost per share, weights, and returns.

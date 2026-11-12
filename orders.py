@@ -7,6 +7,7 @@ from account import Account, Lot, Position, Side
 from inference import Beliefs, infer
 from market import Money, Quantity, gather
 
+
 @dataclass(frozen=True)
 class Rules:
     """Limits used when allocating orders."""
