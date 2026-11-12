@@ -6,7 +6,7 @@ A research-first, risk-aware trading system for Chinese A-shares. Python scripts
 
 Current status: **Fresh restart.** Treat the scripts listed below as the current implementation baseline. The main workflow and some planned modules still need to be built.
 
-The session flow is specified by the `<<wish-trade>>` block under `* wishful plan` in `trade.org`. It is a design sketch, not executable implementation.
+The session flow is the `<<wish-trade>>` list under `* wishful plan` in `trade.org`; `trade.py` implements it, and the list marks steps that are still planned.
 
 ## commands
 
@@ -24,10 +24,11 @@ Run from this folder with the local virtual environment at `.venv`:
 - `account.py` — account and ledger; `LEDGER` is the current account history.
 - `inference.py` — beliefs from the market snapshot.
 - `orders.py` — rebalance rules and manual order intentions.
+- `trade.py` — one trading session: gather → replay → infer → rebalance; `test()` prints a simple ticket.
 
 Planned work:
 
-- `trade.py` — currently a placeholder; implement the session flow from `<<wish-trade>>` and thread one `as_of` through each step.
+- `trade.py` — first version of the session flow; the evaluation step and the fuller ticket land with `report.py`.
 - `report.py` — not implemented; produce the risk picture and human-facing ticket.
 - Backtest driver — not implemented; replay a ledger against historical `gather(as_of)` data.
 
@@ -35,7 +36,7 @@ Nothing in the `gather → replay → signal → orders → ticket` path may cal
 
 ## source and design notes
 
-Python modules hold the implementation and runnable examples. `trade.org` holds design logic and research, not duplicate implementations or runnable examples. The only source block retained there is the non-executable `wish-trade` flow sketch.
+Python modules hold the implementation and runnable examples. `trade.org` holds design logic and research, not duplicate implementations or runnable examples; it retains no source blocks.
 
 To locate a definition, search the Python files, for example `rg '^def replay' .`. To find design reasoning, search `trade.org`. The Org headings provide its outline: `grep -n '^\* ' trade.org`.
 

@@ -43,7 +43,7 @@ def infer(mkt: Market) -> Beliefs:
         beliefs[symbol] = momentum_belief(inst)
     return beliefs
 
-def test():
+def test() -> None:
     """Show momentum beliefs inferred from the local market snapshot."""
     mkt = gather(date(2026, 8, 25), 60)
     beliefs = infer(mkt)

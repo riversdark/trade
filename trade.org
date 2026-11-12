@@ -182,34 +182,16 @@ Nothing is imported yet beyond the standard library. Money is a plain =float=, s
 * wishful plan
 
 this system is used to help making buy/sell decisions, but the actual executions are done manually, outside the system.
-The whole workflow is one session, and every step of it is one function in one module:
-This both serves as a project plan and the session orchestration.
+The whole workflow is one session, and every step of it is one function in one module.
+The flow is implemented by =trade.py=; the list below is the session plan:
 
 #+name: wish-trade
-#+begin_src python :eval never
-def trade(as_of):
-    "Handles one trading session."
-
-    #1. do market research, determine the watchlist of stocks we should consider.
-    watches = research()
-
-    #2. gather market information for the watch list, OHLCV, macros, etc.
-    market  = gather(watches, as_of)
-
-    #3. replay trading ledger to get current account info.
-    account = replay(market, LEDGER, as_of)
-
-    #4. establish investment beliefs using stats modeling.
-    beliefs = infer(market)
-
-    #5. determine the orders
-    orders  = rebalance(account, beliefs, as_of)
-
-    #6. evaluation
-    metrics = evaluate(account, rules)
-
-    return account, orders, metrics
-#+end_src
+1. =watches=: pick the stocks to consider; for now the hand-picked =WATCHLIST=, no =research()= yet.
+2. =market = gather(as_of)=: read the watchlist from the local snapshot; sees no bar after =as_of=.
+3. =account = replay(LEDGER, as_of, names, prices)=: fold the ledger into the account state; sees no fill after =as_of=, positions marked at session prices.
+4. =beliefs = infer(market)=: statistical modeling per instrument.
+5. =orders = rebalance(account, beliefs, rules, as_of)=: explicit rules turn state and beliefs into manual order intentions.
+6. return =account= and =orders= to the caller, which prints the ticket; the risk picture (=metrics=) is planned inside =trade=, pending =report.py=.
 
 =trade= takes an =as_of= argument so we can easily use the same logic in backtesting, and it threads that one date through every step that has a time dimension: =gather= sees no bar after it, =replay= sees no fill after it, and T+1 is computed against it.
 It returns the account it reasoned about as well as the orders, so a caller can reconcile it without gathering twice.
