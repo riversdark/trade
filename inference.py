@@ -1,4 +1,4 @@
-"""Extract trading singles from market.
+"""Extract trading signals from market.
 
 Belief is the return type of the infer engine.
 In time this module should be heavily AI agent driven.

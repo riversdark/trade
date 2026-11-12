@@ -10,19 +10,18 @@ from pathlib import Path
 
 from watches import WATCHLIST
 
-# one request per symbol -> up to 640 daily OHLCV bars
 KLINE = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get"
-
-# one request -> many symbols' Chinese names and latest quotes
 QUOTE = "https://qt.gtimg.cn/q="
-
-# pretend to be browser traffic
 HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) notes-trade/0.1"}
 
 DEPTH = 640     # rows requested while exploring; endpoint cap is 640
 DELAY = 0.35    # Seconds between symbol requests
 BATCH = 50      # symbols per quote request
 RETRIES = 3
+
+STORE = Path.home() / "git" / "notes" / "projects" / "trade" / "bars"
+SERIES = ("raw", "qfq")
+ADJUST = {"raw": "", "qfq": "qfq"}
 
 def market_code(symbol: str) -> str:
     """A-share symbol -> Tencent's market-prefixed code."""
@@ -45,10 +44,6 @@ def get(url: str, *, encoding: str = "utf-8") -> str:
                 raise
             time.sleep(DELAY * 2 ** attempt)
     raise AssertionError("unreachable")
-
-STORE = Path.home() / "git" / "notes" / "projects" / "trade" / "bars"
-SERIES = ("raw", "qfq")
-ADJUST = {"raw": "", "qfq": "qfq"}
 
 def write_bars(symbol: str, adjust: str, path: Path) -> None:
     """Fetch, normalize, and store one complete daily series."""
@@ -92,8 +87,7 @@ def write_names(symbols: tuple[str, ...], path: Path) -> None:
         writer.writerows(sorted(names.items()))
     print(f"names {len(names)} symbols stored")
 
-def refresh(symbols: tuple[str, ...] = (),
-            series: tuple[str, ...] = SERIES) -> None:
+def refresh(symbols: tuple[str, ...] = (), series: tuple[str, ...] = SERIES) -> None:
     """Refresh every selected symbol and series."""
     symbols = symbols or WATCHLIST
     for name in series:
@@ -136,7 +130,7 @@ def test() -> None:
         path = Path(tmp) / "names.csv"
         path.write_text("symbol,name\n999999,existing\n")
         write_names(("000528", "601226"), path)
-        with open(path, newline="") as handle:
+        with open(path, newline="", encoding='utf-8') as handle:
             names = {row["symbol"]: row["name"]
                      for row in csv.DictReader(handle)}
         assert names["999999"] == "existing"
