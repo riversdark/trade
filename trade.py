@@ -6,10 +6,11 @@ market comes from the local snapshot.
 """
 from datetime import date
 
-from account import LEDGER, Account, Side, replay
+from account import LEDGER, Account, replay
 from inference import infer
 from market import gather, load_names, mark
 from orders import Orders, Rules, rebalance
+from report import report
 
 
 def trade(as_of: date, rules: Rules = Rules()) -> tuple[Account, Orders]:
@@ -26,26 +27,7 @@ def test() -> None:
 
     as_of = date(2026, 8, 25)
     account, orders = trade(as_of)
-
-    print(f"session {as_of}: equity {account.equity:.2f}, "
-          f"cash {account.cash:.2f} ({account.cash_weight:.1%}), "
-          f"{len(account.positions)} position(s)")
-
-    for position in account.positions:
-        print(f"  {position.symbol} {position.name}: "
-              f"{position.quantity} sh @ {position.price:.2f}, "
-              f"value {position.value:.2f}, pnl {position.pnl:+.2f}")
-
-    print(f"{len(orders)} order(s):")
-    for order in orders:
-        print(f"  {order.side.value.upper():>4} {order.quantity:>6} "
-              f"{order.symbol} @ {order.price:.2f} - {order.reason}")
-
-    cash_used = sum(order.quantity * order.price for order in orders
-                    if order.side is Side.BUY)
-    cash_freed = sum(order.quantity * order.price for order in orders
-                     if order.side is Side.SELL)
-    print(f"cash: -{cash_used:.2f} buys, +{cash_freed:.2f} sells")
+    print(report(account, orders, Rules(), as_of, names=load_names()))
 
 if __name__ == "__main__":
 

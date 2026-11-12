@@ -24,12 +24,12 @@ Run from this folder with the local virtual environment at `.venv`:
 - `account.py` — account and ledger; `LEDGER` is the current account history.
 - `inference.py` — beliefs from the market snapshot.
 - `orders.py` — rebalance rules and manual order intentions.
-- `trade.py` — one trading session: gather → replay → infer → rebalance; `test()` prints a simple ticket.
+- `trade.py` — one trading session: gather → replay → infer → rebalance; `test()` prints the session report.
+- `report.py` — renders the session report: risk picture and order ticket.
 
 Planned work:
 
-- `trade.py` — first version of the session flow; the evaluation step and the fuller ticket land with `report.py`.
-- `report.py` — not implemented; produce the risk picture and human-facing ticket.
+- `report.py` — first version renders the risk picture and ticket; historical performance, drawdown, attribution, benchmark comparison remain open (need a time-series design).
 - Backtest driver — not implemented; replay a ledger against historical `gather(as_of)` data.
 
 Nothing in the `gather → replay → signal → orders → ticket` path may call the network or use `source.py`.

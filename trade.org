@@ -191,13 +191,13 @@ The flow is implemented by =trade.py=; the list below is the session plan:
 3. =account = replay(LEDGER, as_of, names, prices)=: fold the ledger into the account state; sees no fill after =as_of=, positions marked at session prices.
 4. =beliefs = infer(market)=: statistical modeling per instrument.
 5. =orders = rebalance(account, beliefs, rules, as_of)=: explicit rules turn state and beliefs into manual order intentions.
-6. return =account= and =orders= to the caller, which prints the ticket; the risk picture (=metrics=) is planned inside =trade=, pending =report.py=.
+6. return =account= and =orders= to the caller; the session ends with the report rendered by =report.py=.
 
 =trade= takes an =as_of= argument so we can easily use the same logic in backtesting, and it threads that one date through every step that has a time dimension: =gather= sees no bar after it, =replay= sees no fill after it, and T+1 is computed against it.
 It returns the account it reasoned about as well as the orders, so a caller can reconcile it without gathering twice.
 
-=ticket(orders)= is deliberately not inside =trade=: =trade= stays a pure state-in/orders-out function, and the caller does the printing.
-=metrics= *is* inside it, because the risk picture is part of what a session decides on, not just decoration for the human.
+The ticket is deliberately not rendered inside =trade=: =trade= stays a pure state-in/orders-out function, and the caller renders the report with =report.py=.
+The risk picture *is* part of the session, not just decoration for the human, so the report leads with it, before the ticket.
 * watches
 :PROPERTIES:
 :header-args:python: :session watches :results none :kernel notes :exports both
@@ -419,13 +419,15 @@ The rebalancing flow is:
 A full exit may sell the entire available position, including a remainder below 100 shares. A partial sell uses whole lots. An order records symbol, side, quantity, reference price, and reason. A fill is recorded separately after the human places the order; comparing fill and reference prices can later measure slippage.
 
 Whether to report an over-cap remainder that T+1 prevents selling is left for evaluation. Handling failed sells and reallocating their expected proceeds is deferred; buys are budgeted from current cash only.
-* evaluations
+* reports
 
-Evaluation describes the current account and proposed batch so the human can review risk before acting. Begin with equity, cash weight, largest position weight, and rule violations. Historical performance, drawdown, attribution, and benchmark comparison need an explicit time-series design and remain open decisions.
+render the ticket
 
-render: the ticket
+report describes the current account and proposed batch so the human can review risk before acting. Begin with equity, cash weight, largest position weight, and rule violations.
 
-The report presents the risk picture first, then a readable ticket with symbol names, side, quantity, reference price, and reason. It ends with the cash released or used by the batch. Formatting and evaluation stay separate from placing orders.
+Historical performance, drawdown, attribution, and benchmark comparison need an explicit time-series design and remain open decisions.
+
+The report presents the risk picture first, then a readable ticket with symbol names, side, quantity, reference price, and reason. It ends with the cash released or used by the batch. Formatting and reporting stay separate from placing orders.
 * backtesting
 
 wait till I have some (paper) trading data in.
