@@ -6,7 +6,7 @@
 #+startup: hideblocks
 #+startup: overview
 
-I'm planning a [[file:~/git/notes/agents/norvig.md][Norvig style]] development, but this is the first serious project I'm trying it out on, so I'm still figuring out exactly how.
+I'm planning a [[file:~/git/notes/agents/programming.md][Norvig style]] development, but this is the first serious project I'm trying it out on, so I'm still figuring out exactly how.
 
 I'd also need to brush up [[id:2acf272b-757a-447b-b43f-396f00b98744][econ/finance]] domain knowledge, probably from [[id:b4e00eaf-1176-4264-95f4-e28f58f7c581][PC2M]]/[[id:f6c21fff-8d78-4797-acaa-eb23a8f3f741][PC2AM]].
 
