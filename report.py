@@ -67,6 +67,8 @@ def report(account: Account, orders: Orders, rules: Rules,
 
 def test() -> None:
 
+    # TODO: build through trade() via a local import; this rebuilds the
+    # session composition that trade() already owns.
     as_of = date(2026, 8, 25)
     market = gather(as_of)
     names = load_names()

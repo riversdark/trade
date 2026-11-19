@@ -2,6 +2,8 @@ import csv
 from dataclasses import dataclass
 from datetime import date
 
+# TODO: STORE comes from source and WATCHLIST is read as a global; a neutral
+# paths module plus explicit inputs would make the reader boundary clear.
 from source import STORE
 from watches import WATCHLIST
 

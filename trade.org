@@ -6,19 +6,62 @@
 #+startup: hideblocks
 #+startup: overview
 
-I'm planning a [[file:~/git/notes/agents/programming.md][Norvig style]] development, but this is the first serious project I'm trying it out on, so I'm still figuring out exactly how.
+* now
 
-I'd also need to brush up [[id:2acf272b-757a-447b-b43f-396f00b98744][econ/finance]] domain knowledge, probably from [[id:b4e00eaf-1176-4264-95f4-e28f58f7c581][PC2M]]/[[id:f6c21fff-8d78-4797-acaa-eb23a8f3f741][PC2AM]].
+Front door: the current milestone, the next questions, and what is deliberately out of scope. Keep it to one screen and update it when the questions change.
+
+** milestone
+
+First version. See [[*background][background]] for the schedule and capital plan.
+
+** where we are
+
+The session flow runs end to end on the local snapshot: =gather= -> =replay= -> =infer= -> =rebalance= -> =report=. The report has its first risk picture and ticket. The ledger is still a hand-edited Python literal with only the opening cash flow; there are no fills yet. Backtesting and historical performance are not built.
+
+** next three questions
+
+1. What is the acceptance test for v1? A complete paper-trading loop: session -> manual ticket -> recorded fill -> next session sees it.
+2. How do fills enter the ledger, and where does the ledger live? Persistence, validation, order tracking, and the cost model (fees, stamp duty, slippage) are the gap between the demo and real paper trading.
+3. What must we record during paper trading to evaluate it later? Equity and trade time series, benchmark, and risk breaches; otherwise the paper-trading period produces anecdotes, not evidence.
+
+** deliberately out of scope for v1
+
+- live execution or real money; every order goes through the human
+- intraday and high-frequency trading; daily bars only
+- the full historical-performance, attribution, and benchmark report (record the raw series first)
+- the backtest driver (the data exists; wait for the paper-trading series)
+- advanced inference: momentum is the placeholder; sentiment, volatility, and AI agents come later
+- multiple data sources or brokers
+
+** the spine
+
+: bars/ + names
+:    |
+:    v
+: market.gather(as_of) --> Market {symbol: Instrument}
+:    |                        |
+:    |                        +--> inference.infer --> Beliefs
+:    |
+:    +--> account.replay(LEDGER, as_of, names, prices) --> Account
+:                                 |
+:                                 v
+:                       orders.rebalance(account, beliefs, rules, as_of) --> Orders
+:                                 |
+:                                 v
+:                       report.report(...) --> text
 
 * background
 
-This is a Bayesian guided, Agentic AI aided trading system for China A shares.
+This is a research first, learning oriented, Bayesian guided, Agentic AI aided trading system for China A shares.
 
-I have an existing trading account with about 47K equity, I want to keep the capital as is while I implement the project, and do some vibe trading along the way.
-After setting up the project, I intend to increase the capital to about 100K, run with it for a while (maybe 6 months, to the beginning of 2027), accumulate some experience, and then maybe increase capital to about 200K, for another 1-2 years.
+During implementing I'll use a paper trading account with 100K starting captial for experimentations. I intend to run with it for maybe 6 months, to accumulate some experience and inprove the implementation.
+- Finish the first version implementation beofre 2027.
+- 2027.1 - 6: do paper trading, improve the system.
+- 2027.7 - 2028.6: paper trading along with real account.
+- 2028.7 review performance, adjust capital if necessary (but never before).
 
 Given the capital constraint, I'm not aiming for high-frequency trading.
-2-6 completed round trips per month, no more than 1/2 new trades one typical week.
+Maybe 2-6 completed round trips per month, no more than 1/2 new trades one typical week.
 
 trading should be a probabilistic modeling/decision making under uncertainty problem.
 the modeling part should be clearly separated from the decison one.
@@ -306,7 +349,7 @@ The booking system consists of three parts: the static account (holding at any s
 
 =replay(ledger, as_of)= answers "what did the account look like then" from the same tuple at any moment, which is what a backtest needs and what keeps the state from drifting away from what was actually executed.
 
-We currently only have one ledger, which opens with one 50K cash flow and no positions. Future fills will go into the ledger, then replayed into the account.
+We currently only have one ledger, which opens with the paper-trading starting capital and no positions. Future fills will go into the ledger, then replayed into the account.
 
 One account contains multiple positions, and each position is a *bag of lots* rather than a quantity and an average price.
 
@@ -341,7 +384,7 @@ A deposit and a withdrawal are the same event with opposite signs, so one entry 
 
 A fill carries the *executed* price, so it also records the slippage against the order's reference price (=fill.price - order.price=). A partial fill is just a fill: the ledger records what happened, not what was asked for.
 
-The paper-trading ledger is the module's data rather than logic. =LEDGER= currently opens with one 50K cash flow and grows as later fills are appended.
+The paper-trading ledger is the module's data rather than logic. =LEDGER= grows as later fills are appended.
 
 ** replay ledger into account
 

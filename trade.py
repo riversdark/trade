@@ -13,6 +13,7 @@ from orders import Orders, Rules, rebalance
 from report import report
 
 
+# TODO: pass the ledger in; LEDGER is a session input hidden as a global.
 def trade(as_of: date, rules: Rules = Rules()) -> tuple[Account, Orders]:
     """Run one session as of a date: state in, account and orders out."""
     market = gather(as_of)

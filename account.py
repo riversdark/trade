@@ -114,7 +114,7 @@ type Entry = CashFlow | Fill
 type Ledger = tuple[Entry, ...]     # ordered oldest first
 
 LEDGER: Ledger = (
-    CashFlow(date(2026, 8, 20), 50000.0),
+    CashFlow(date(2026, 8, 20), 100000.0),
 )
 
 
@@ -224,7 +224,7 @@ def test() -> None:
     print("cash flow and fills: deposit +50000, buy -10000, sell +4800")
 
     entry, = LEDGER
-    assert isinstance(entry, CashFlow) and entry.amount == 50000.0
+    assert isinstance(entry, CashFlow) and entry.amount == 100000.0
     buy_a, buy_b, sell_a = (
         date(2026, 9, 1), date(2026, 9, 8), date(2026, 9, 15),
     )
@@ -238,7 +238,7 @@ def test() -> None:
     later = date(2026, 9, 20)
     print(f"ledger: {len(LEDGER)} entry then {len(ledger_grown)}")
 
-    assert cash_delta(entry) == 50000.0
+    assert cash_delta(entry) == 100000.0
     left = sell_lots(lots, 250, date(2026, 8, 22))
     assert [lot.quantity for lot in left] == [50]
     assert left[0].price == 8.7
@@ -269,19 +269,19 @@ def test() -> None:
     print(f"lot book: {sorted(book)}, 000528 {[lot.quantity for lot in book['000528']]}")
 
     opening = replay(LEDGER, date(2026, 8, 25), names=names, prices=prices)
-    assert opening.cash == 50000.0 and opening.positions == ()
+    assert opening.cash == 100000.0 and opening.positions == ()
     account = replay(ledger_grown, later, names=names, prices=prices)
-    assert account.cash == 4800.0
+    assert account.cash == 54800.0
     assert {position.symbol for position in account.positions} == {"000528", "600036"}
     assert account.position("000528").quantity == 600
     assert account.value == 45600.0
-    assert account.equity == 50400.0
+    assert account.equity == 100400.0
     assert math.isclose(account.weight("000528"), 6600.0 / account.equity)
     assert account.position("000528").available(later) == 600
     before_sale = replay(ledger_grown, date(2026, 9, 10),
                          names=names, prices=prices)
     assert before_sale.position("000528").quantity == 1000
-    assert before_sale.cash == 0.0
+    assert before_sale.cash == 50000.0
     assert replay(LEDGER, date(2026, 8, 19),
                   names=names, prices=prices).cash == 0.0
     on_buy_day = replay(ledger_grown, buy_a, names=names, prices=prices)

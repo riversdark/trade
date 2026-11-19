@@ -1,4 +1,4 @@
-# Agent instructions for coding tasks
+# Agent instructions
 
 ## project
 
@@ -15,6 +15,16 @@ Run from this folder with the local virtual environment at `.venv`:
 - Run a module and its examples: `.venv/bin/python <module>.py`. `watches.py` has no `__main__`; check it with `.venv/bin/python -c 'import watches'`.
 - `source.py` runs its live endpoint checks with no arguments. Use `.venv/bin/python source.py refresh [symbol ...]` to deliberately update saved market data; no symbol means the whole watchlist.
 - Modules other than `source.py` read the local snapshot in `bars/`. Do not refresh data unless the user asks.
+
+## session ritual
+
+Start each session the same way:
+
+1. Check `git status` and read the human's latest edits; preserve them.
+2. Read `* now` in `trade.org`: the current milestone, the next three questions, and what is out of scope.
+3. Run `.venv/bin/python trade.py` to see one end-to-end session.
+4. Pick one question from `* now` and state what "done" means before changing code.
+5. Check the change with the relevant module's `test()`, `.venv/bin/ruff check .`, and the end-to-end run.
 
 ## current modules
 
@@ -53,7 +63,7 @@ Data lives outside the code: `bars/raw/` and `bars/qfq/` hold one CSV per symbol
 
 This is a human-in-the-loop project. The human owns the design and development direction.
 
-- Check for the human's latest edits before each step and preserve them.
+- The human may edit between steps; re-check before each step, not only at session start.
 - Work on one agreed task at a time. Make the smallest coherent change, then explain what changed, why, and how it was checked.
 - Do not silently expand the task into later modules, broad rewrites, or speculative architecture. Discuss consequential design choices; use judgment for routine implementation details.
 - Keep reasoning visible in plain language. Aim for concise code, clear logic, and edge cases that fail loudly.
