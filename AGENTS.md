@@ -4,9 +4,16 @@
 
 A research-first, risk-aware trading system for Chinese A-shares. Python scripts are the source of truth for implementation and runnable examples; `trade.org` holds background, design reasoning, and research. Execution is manual: a session ends with a ticket that a human places by hand.
 
-Current status: **Fresh restart.** Treat the scripts listed below as the current implementation baseline. The main workflow and some planned modules still need to be built.
-
 The session flow is the `<<wish-trade>>` list under `* wishful plan` in `trade.org`; `trade.py` implements it, and the list marks steps that are still planned.
+
+## progress
+
+Current status v0.1: the complete forward decision pipeline.
+Almost done, needs tidy up.
+
+next minor milestone v0.2: update to minimal realistic trading logic. 
+
+next major milestone v1: ?? still to be clearly defined.
 
 ## commands
 

@@ -5,10 +5,9 @@ changes them, and it never places anything.
 """
 from datetime import date
 
-from account import LEDGER, Account, Lot, Position, Side, replay
-from inference import infer
-from market import gather, load_names, mark
-from orders import Orders, Rules, rebalance
+from account import LEDGER, Account, Lot, Position, Side
+from market import load_names
+from orders import Orders, Rules
 
 
 def _violations(account: Account, rules: Rules) -> list[str]:
@@ -52,7 +51,7 @@ def report(account: Account, orders: Orders, rules: Rules,
         lines.append("ticket:")
         lines.extend(
             f"  {order.side.value.upper():>4} {order.quantity:>6} "
-            f"{order.symbol} {names[order.symbol]} @ {order.price:.2f} "
+            f"{order.symbol} {names[order.symbol]} @ {order.price:>7.2f} "
             f"- {order.reason}"
             for order in orders
         )
@@ -67,17 +66,12 @@ def report(account: Account, orders: Orders, rules: Rules,
 
 def test() -> None:
 
-    # TODO: build through trade() via a local import; this rebuilds the
-    # session composition that trade() already owns.
-    as_of = date(2026, 8, 25)
-    market = gather(as_of)
-    names = load_names()
-    prices = {symbol: mark(market, symbol) for symbol in market}
-    account = replay(LEDGER, as_of, names=names, prices=prices)
-    rules = Rules()
-    orders = rebalance(account, infer(market), rules, as_of)
+    from trade import trade
 
-    print(report(account, orders, rules, as_of, names=names))
+    as_of = date(2026, 8, 25)
+    rules = Rules()
+    account, orders = trade(as_of, LEDGER, rules)
+    print(report(account, orders, rules, as_of, names=load_names()))
 
     # a breached account is named: thin reserve and an over-cap position
     breached = Account(

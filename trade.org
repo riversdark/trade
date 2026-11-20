@@ -8,21 +8,28 @@
 
 * now
 
-Front door: the current milestone, the next questions, and what is deliberately out of scope. Keep it to one screen and update it when the questions change.
+Front door: the current milestone, the next questions, and what is deliberately out of scope.
+Keep it to one screen and update it when the questions change.
 
 ** milestone
 
-First version. See [[*background][background]] for the schedule and capital plan.
+Working on v0.1.
+See [[*background][background]] for the schedule and capital plan.
 
 ** where we are
 
-The session flow runs end to end on the local snapshot: =gather= -> =replay= -> =infer= -> =rebalance= -> =report=. The report has its first risk picture and ticket. The ledger is still a hand-edited Python literal with only the opening cash flow; there are no fills yet. Backtesting and historical performance are not built.
+The session flow runs end to end on the local snapshot:
+=gather= -> =replay= -> =infer= -> =rebalance= -> =report=.
+
+The report has its first risk picture and buy/sell tickets.
+The ledger is still a hand-edited Python literal with only the opening cash flow; there are no fills yet.
+Backtesting and historical performance are not built.
 
 ** next three questions
 
-1. What is the acceptance test for v1? A complete paper-trading loop: session -> manual ticket -> recorded fill -> next session sees it.
-2. How do fills enter the ledger, and where does the ledger live? Persistence, validation, order tracking, and the cost model (fees, stamp duty, slippage) are the gap between the demo and real paper trading.
-3. What must we record during paper trading to evaluate it later? Equity and trade time series, benchmark, and risk breaches; otherwise the paper-trading period produces anecdotes, not evidence.
+1. How do fills enter the ledger, and where does the ledger live? Persistence, validation, order tracking, and the cost model (fees, stamp duty, slippage) are the gap between the demo and real paper trading.
+2. What must we record during paper trading to evaluate it later? Equity and trade time series, benchmark, and risk breaches; otherwise the paper-trading period produces anecdotes, not evidence.
+3. What is the acceptance test for v1? A complete paper-trading loop: session -> manual ticket -> recorded fill -> next session sees it.
 
 ** deliberately out of scope for v1
 
@@ -39,12 +46,14 @@ The session flow runs end to end on the local snapshot: =gather= -> =replay= -> 
 :    |
 :    v
 : market.gather(as_of) --> Market {symbol: Instrument}
-:    |                        |
-:    |                        +--> inference.infer --> Beliefs
-:    |
-:    +--> account.replay(LEDGER, as_of, names, prices) --> Account
-:                                 |
-:                                 v
+:    |                                  |
+:    |                                  +--> inference.infer --> Beliefs
+:    |                                                              |
+:    +--> account.replay(LEDGER, as_of, names, prices) --> Account  |
+:                                                             |     |
+:                                                             +-----+
+:                                                                |
+:                                                                v
 :                       orders.rebalance(account, beliefs, rules, as_of) --> Orders
 :                                 |
 :                                 v
@@ -236,7 +245,7 @@ The flow is implemented by =trade.py=; the list below is the session plan:
 5. =orders = rebalance(account, beliefs, rules, as_of)=: explicit rules turn state and beliefs into manual order intentions.
 6. return =account= and =orders= to the caller; the session ends with the report rendered by =report.py=.
 
-=trade= takes an =as_of= argument so we can easily use the same logic in backtesting, and it threads that one date through every step that has a time dimension: =gather= sees no bar after it, =replay= sees no fill after it, and T+1 is computed against it.
+=trade= takes its state as arguments -- =as_of= and the =ledger= -- so a caller, or a backtest, controls what the session sees. It threads that one date through every step that has a time dimension: =gather= sees no bar after it, =replay= sees no fill after it, and T+1 is computed against it.
 It returns the account it reasoned about as well as the orders, so a caller can reconcile it without gathering twice.
 
 The ticket is deliberately not rendered inside =trade=: =trade= stays a pure state-in/orders-out function, and the caller renders the report with =report.py=.
@@ -249,6 +258,9 @@ The risk picture *is* part of the session, not just decoration for the human, so
 there are thousands of stocks in the market, we must determine which should come under consideration.
 For the moment, this is just a hand-picked list.
 
+** open questions
+- replace the example watch list with a realistic one
+- determine on the research() logic
 * source (4)                                                :fc:
 :PROPERTIES:
 :header-args:python: :session source :results none :kernel notes :exports both
@@ -420,20 +432,13 @@ This module is heavy in data type definitions; most of the processing logic belo
 
 ** next steps
 
-This is the state half of the vocabulary: what you hold, and the history that produced it.
-Risk *policy* is deliberately not here -- lot size and the weight caps belong to =Rules= in =decide.py=, because they are choices about how to trade rather than facts about the account.
-
-=Order= deliberately does not live here. An order is an intention, and only its fill moves money, so an order that never fills leaves no trace, which is exactly how a cancelled or rejected order should behave. However orders are an important part of the trading strategy, so it has to be saves/tracked SOMEWHERE. Whether we should extend entry types, or let it live somewhere else, is an issue we should address later.
-
-1. DONE: each position is represented by one or more purchase lots, each with a purchase date and price.
-2. DONE: positions are a holding of a given moment, derived from the full ledger of fills and cash flows by =replay=, instead of entered by hand.
-3. DONE: the decision step creates orders; after manual execution, resulting fills are appended to the ledger.
-4. for orders there is also the planned order, and the actual one. (is this difference slippage?) still open: a =Fill= does not yet reference the =Order= it came from, so slippage cannot be recovered automatically.
-5. TODO: fees, commissions, and stamp duty, either as a =Fill= field or as a negative =CashFlow=. (These are also extra vocabulary: Transaction, LedgerEntry.)
-6. TODO: realised vs unrealised P&L. =replay= consumes lots, so the realised leg is computable, but it is not booked anywhere yet.
-7. TODO: persist the ledger (CSV, Org table, DuckDB) rather than editing a Python literal.
-8. TODO: Trade, a logical round trip or lifecycle grouping of orders and fills.
-9. reconsider float vs integer cents when the ledger must reconcile to the fen.
+1. order is the intention, fill is what actually happens. we need =record(ledger, fill)= to write fills to ledger.
+2. a =Fill= does not yet reference the =Order= it came from, so slippage cannot be recovered automatically.
+3. fees, commissions, and stamp duty, either as a =Fill= field or as a negative =CashFlow=. (These are also extra vocabulary: Transaction, LedgerEntry.)
+4. realised vs unrealised P&L. =replay= consumes lots, so the realised leg is computable, but it is not booked anywhere yet.
+5. persist the ledger (CSV, Org table, DuckDB) rather than editing a Python literal.
+6. Trade, a logical round trip or lifecycle grouping of orders and fills.
+7. reconsider float vs integer cents when the ledger must reconcile to the fen.
 * beliefs
 :PROPERTIES:
 :header-args:python: :session beliefs :results none :kernel notes :exports both
@@ -475,7 +480,7 @@ The report presents the risk picture first, then a readable ticket with symbol n
 
 wait till I have some (paper) trading data in.
 
-The one design decision that makes backtesting possible is already everywhere: functions take =as_of= instead of reading a clock. =replay= filters the ledger at =as_of=, =Position.available= and the decision layer's cap calculation use it for T+1, and =trade(as_of)= threads it through to =gather(as_of)=, so a session cannot see a bar after its own date.
+The one design decision that makes backtesting possible is already everywhere: functions take =as_of= instead of reading a clock. =replay= filters the ledger at =as_of=, =Position.available= and the decision layer's cap calculation use it for T+1, and =trade(as_of, ledger)= threads it through to =gather(as_of)=, so a session cannot see a bar after its own date.
 
 The dated data source is now real: =gather(as_of)= answers from the stored snapshot, so replaying a past date is a matter of feeding hypothetical fills back into a ledger. The snapshot already holds 640 bars per name, so there is history to backtest over without fetching anything.
 
