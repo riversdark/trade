@@ -8,12 +8,18 @@ The session flow is the `<<wish-trade>>` list under `* wishful plan` in `trade.o
 
 ## progress
 
-Current status v0.1: the complete forward decision pipeline.
-Almost done, needs tidy up.
+Current status Almost done v0.1, needs tidy up.
 
-next minor milestone v0.2: update to minimal realistic trading logic. 
+current minor mileston v0.1:
+- the complete forward decision pipeline.
+- simplistic trading logic just to keep the logic flow complete.
 
-next major milestone v1: ?? still to be clearly defined.
+next minor milestone v0.2:
+- update to minimal realistic trading logic. 
+
+next major milestone v1:
+- A complete paper-trading loop.
+- A some-what competent trading logic.
 
 ## commands
 

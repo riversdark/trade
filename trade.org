@@ -13,7 +13,8 @@ Keep it to one screen and update it when the questions change.
 
 ** milestone
 
-Working on v0.1.
+v0.1 is done: the complete forward decision pipeline, demoed end to end in =trade.py=.
+Next: v0.2, minimal realistic trading logic.
 See [[*background][background]] for the schedule and capital plan.
 
 ** where we are
@@ -22,14 +23,19 @@ The session flow runs end to end on the local snapshot:
 =gather= -> =replay= -> =infer= -> =rebalance= -> =report=.
 
 The report has its first risk picture and buy/sell tickets.
-The ledger is still a hand-edited Python literal with only the opening cash flow; there are no fills yet.
+The ledger is still a hand-edited Python literal; the real one holds only the opening cash flow, and =trade.py= demos the closed flow by appending fills to it for a second session.
 Backtesting and historical performance are not built.
 
 ** next three questions
 
-1. How do fills enter the ledger, and where does the ledger live? Persistence, validation, order tracking, and the cost model (fees, stamp duty, slippage) are the gap between the demo and real paper trading.
-2. What must we record during paper trading to evaluate it later? Equity and trade time series, benchmark, and risk breaches; otherwise the paper-trading period produces anecdotes, not evidence.
-3. What is the acceptance test for v1? A complete paper-trading loop: session -> manual ticket -> recorded fill -> next session sees it.
+1. How do fills enter the ledger, and where does the ledger live?
+   Persistence, validation, order tracking, and the cost model (fees, stamp duty, slippage) are the gap between the demo and real paper trading.
+
+2. What must we record during paper trading to evaluate it later?
+   Equity and trade time series, benchmark, and risk breaches; otherwise the paper-trading period produces anecdotes, not evidence.
+
+3. What is the acceptance test for v0.1?
+   =.venv/bin/python trade.py= runs the pipeline twice from an explicit ledger -- a fresh account, then the same ledger with fills appended -- and the second report names an over-cap violation and carries both a sell and a buy ticket.
 
 ** deliberately out of scope for v1
 
