@@ -13,14 +13,16 @@ Keep it to one screen and update it when the questions change.
 
 ** milestone
 
-v0.1 is done: the complete forward decision pipeline, demoed end to end in =trade.py=.
-Next: v0.2, minimal realistic trading logic.
+v0.1: the complete forward decision pipeline, demoed end to end in =trade.py=.
+v0.2: minimal realistic trading logic.
+
 See [[*background][background]] for the schedule and capital plan.
 
 ** where we are
 
 The session flow runs end to end on the local snapshot:
 =gather= -> =replay= -> =infer= -> =rebalance= -> =report=.
+We are in the process of making each step realistic.
 
 The report has its first risk picture and buy/sell tickets.
 The ledger is still a hand-edited Python literal; the real one holds only the opening cash flow, and =trade.py= demos the closed flow by appending fills to it for a second session.
@@ -28,23 +30,26 @@ Backtesting and historical performance are not built.
 
 ** next three questions
 
-1. How do fills enter the ledger, and where does the ledger live?
-   Persistence, validation, order tracking, and the cost model (fees, stamp duty, slippage) are the gap between the demo and real paper trading.
+1. what are the key changes to make the trading realistic?
+   - a carefully chosen watchlist,
+   - a more elaborate belief system,
+   - transaction costs, etc.
+2. should we start building some visualisation tools?
+   - necessary/useful for understanding data, building trading strategies, etc.
+   - use marimo reactive notebooks for quick visualization.
+3. What is the acceptance test for v0.2?
+   - new watches, new beliefs, new rules implemented
+   - the ticket respects lot, limit, and cost constraints
+   - one command runs the pipeline on the curated watch list
 
-2. What must we record during paper trading to evaluate it later?
-   Equity and trade time series, benchmark, and risk breaches; otherwise the paper-trading period produces anecdotes, not evidence.
-
-3. What is the acceptance test for v0.1?
-   =.venv/bin/python trade.py= runs the pipeline twice from an explicit ledger -- a fresh account, then the same ledger with fills appended -- and the second report names an over-cap violation and carries both a sell and a buy ticket.
-
-** deliberately out of scope for v1
+** deliberately out of scope for v0.2
 
 - live execution or real money; every order goes through the human
 - intraday and high-frequency trading; daily bars only
-- the full historical-performance, attribution, and benchmark report (record the raw series first)
-- the backtest driver (the data exists; wait for the paper-trading series)
-- advanced inference: momentum is the placeholder; sentiment, volatility, and AI agents come later
 - multiple data sources or brokers
+- algorithmic watchlist selection
+- fundamental based signal
+- fee accounting in the ledger
 
 ** the spine
 
@@ -64,6 +69,24 @@ Backtesting and historical performance are not built.
 :                                 |
 :                                 v
 :                       report.report(...) --> text
+
+* v1
+
+A complete paper-trading loop: the session proposes, the human executes by hand, and the fills come back into the ledger, so the next session sees them.
+
+** open questions
+
+What must we record during paper trading to evaluate it later?
+Equity and trade time series, benchmark, and risk breaches; otherwise the paper-trading period produces anecdotes, not evidence.
+
+** deliberately out of scope for v1
+
+- live execution or real money; every order goes through the human
+- intraday and high-frequency trading; daily bars only
+- the full historical-performance, attribution, and benchmark report (record the raw series first)
+- the backtest driver (the data exists; wait for the paper-trading series)
+- advanced inference: momentum is the placeholder; sentiment, volatility, and AI agents come later
+- multiple data sources or brokers
 
 * background
 
@@ -94,16 +117,15 @@ There is a short window 15-30 minutes before market open, no trading allowed how
 
 We need a deep research on all the characteristics of the Chinese stock market. It's important to understand the general market rules, the specific sectors and stocks, the players in the market, the general earning prospects, etc.
 
-** Chinese stock market: key characteristics
-
-*** Scope and structure
+** Scope and structure
 - *Mainland A-shares*: Shanghai (SSE), Shenzhen (SZSE), Beijing (BSE). RMB-denominated, mostly domestic investors.
 - *B-shares*: foreign-currency shares, largely obsolete/illiquid.
 - *Hong Kong H-shares / red chips / P-chips*: offshore listings of Chinese companies.
 - *US ADRs / VIE structures*: many tech/internet names, subject to geopolitical and audit risk.
 - *Regulators*: CSRC, PBOC, SAFE, NDRC, State Council. Policy signals often matter more than fundamentals in the short run.
 
-*** Trading rules and frictions
+** Trading rules and frictions
+
 - *T+1*: you cannot sell A-shares bought the same day.
 - *Price limits*: main board ±10%, ChiNext/STAR ±20%, BSE ±30%. ST stocks ±5%.
 - *Lot size*: usually 100 shares.
@@ -112,19 +134,22 @@ We need a deep research on all the characteristics of the Chinese stock market. 
 - *Delisting*: historically rare, now increasing, but still not US-like.
 - *Trading suspensions*: historically used to avoid crashes; less common now but still a risk.
 
-*** Investor base
+** Investor base
+
 - *Retail investors*: dominate trading volume (roughly 60–80% depending on period), high turnover, momentum/theme-driven.
 - *Institutions*: public mutual funds, private funds, quant funds, insurance, pensions, National Social Security Fund.
 - *State players*: Central Huijin, China Securities Finance Corp (“national team”) can intervene to stabilize markets.
 - *Foreign investors*: via Stock Connect (Northbound/Southbound), QFII/RQFII. Northbound flow is a watched signal.
 
-*** Market composition and sectors
+** Market composition and sectors
+
 - *Indices*: SSE Composite, CSI 300, CSI 500, CSI 1000, ChiNext, STAR 50, Hang Seng, MSCI China.
 - *Heavy weights*: financials (banks, insurance, brokers), industrials, materials, energy, consumer staples (especially liquor), healthcare.
 - *Growth themes*: EVs, batteries, solar, semiconductors, AI, defense, high-dividend SOEs.
 - *Distressed areas*: real estate, local government financing vehicles, some consumer discretionary.
 
-*** Earnings prospects and macro
+** Earnings prospects and macro
+
 - *Macro*: slowing growth, property crisis, local debt overhang, deflationary pressure, weak consumer confidence, export resilience, geopolitical tension.
 - *Policy themes*: “common prosperity,” SOE reform, “Sino-specific valuation” (中特估), high dividend, tech self-sufficiency, stimulus.
 - *Sector outlooks*:
@@ -134,7 +159,21 @@ We need a deep research on all the characteristics of the Chinese stock market. 
   - *New energy*: oversupply and price wars in solar/EV, but long-term growth.
   - *Real estate*: restructuring, high risk, policy-dependent.
 
-*** Is it “gambling” or “rigged”?
+** successful strategies
+
+Collect some well known strategies from well known investors. Jim Simmons, Liang Wenfeng, Charlie Manger, etc.
+** next step
+
+If you want, I can outline a concrete research plan: data sources, factor library, backtest engine rules, and a Bayesian framework for regime detection and position sizing.
+
+** market understanding
+
+I have heard people complain that the Chinese stock market is purely gambling, and even worse, it's rigged gambling. I need to know if, and to what extent, this is true, and if I actually have an edge as a Bayesian statistician.
+
+However, I guess this can only be realistically understood after I've built the system and I've made some investments myselve, so I'll leave it as an open question for now.
+
+I heard that the Chinese market is regime-dependent and policy-driven. how to understand this?
+
 - *Not purely random*: returns show factor structure (size, value, reversal, momentum, quality, low volatility, turnover), policy cycles, liquidity effects, and sentiment cycles.
 - *But structurally disadvantaged for retail*:
   - Information asymmetry (insiders, state, large funds).
@@ -149,14 +188,9 @@ We need a deep research on all the characteristics of the Chinese stock market. 
   - Regime-switching models, robust priors, Bayesian model averaging.
   - Awareness of non-stationarity and policy shocks.
   - Niche strategies: small-cap quant, event-driven, AH/ETF arbitrage, convertible bonds, statistical arb.
+* data collection
 
----
-
-** next step
-
-If you want, I can outline a concrete research plan: data sources, factor library, backtest engine rules, and a Bayesian framework for regime detection and position sizing.
-
-** 前复权 (qfq) and 后复权 (hfq)                            :fc:
+** qfq, hfq, and raw                                        :fc:
 :PROPERTIES:
 :FC_CREATED: 2026-09-30T08:27:07Z
 :FC_TYPE:  cloze
@@ -183,60 +217,6 @@ qfq anchors to the latest, hfq anchors to the {{earliest}@1}.
 - *Pitfalls*: vendors differ on dividend tax, rights issues, and rounding. qfq can even show negative historical prices if cumulative dividends exceed the price.
 
 Never use qfq for long-term return calculations unless you explicitly account for the changing anchor.
-*** 不复权 (raw)
-Actual traded prices. Use for:
-- Order execution, limit prices, actual market microstructure.
-- Volume, spread, tax lots.
-
-*** 前复权 (qfq) — “forward/previous adjustment”
-- *Anchor*: the *latest* price is unchanged (equals raw current price).
-- *Historical prices* are adjusted downward/upward to remove ex-dividend/ex-rights gaps.
-- *Useful for*: technical analysis, chart patterns, current price reference, setting alerts, visual continuity.
-- *Caveat*: qfq history *changes* whenever a new dividend/split occurs, because the anchor is the present. So cached qfq data becomes stale.
-
-*** 后复权 (hfq) — “backward/post adjustment”
-- *Anchor*: the *earliest* price is unchanged.
-- *Later prices* are adjusted upward to reflect cumulative dividends/splits.
-- *Useful for*: backtesting, performance measurement, total return calculation, long-term charts, comparing cumulative returns across stocks.
-- *Caveat*: hfq prices are not real traded prices and are often much higher than raw.
-
-*** Simple example (one cash dividend, D=5)
-Raw: Day0 = 100, Day1 ex = 95, Day2 = 100.
-
-| Day | Raw | qfq | hfq |
-|-----|-----|-----|-----|
-| 0   | 100 | 95  | 100 |
-| 1   | 95  | 95  | 100 |
-| 2   | 100 | 100 | 105.26 |
-
-- qfq removes the drop on Day1; current price stays raw.
-- hfq keeps Day0=100 and scales later prices by the cumulative adjustment factor (assuming dividend reinvestment). The total return from Day0 to Day2 is 5.26% in both qfq and hfq.
-** open questions
-
-I have heard people complain that the Chinese stock market is purely gambling, and even worse, it's rigged gambling. I need to know if, and to what extent, this is true, and if I actually have an edge as a Bayesian statistician.
-
-However, I guess this can only be realistically understood after I've built the system and I've made some investments myselve, so I'll leave it as an open question for now.
-
-I heard that the Chinese market is regime-dependent and policy-driven. how to understand this?
-
-** distilled market rules
-
-These are to be encoded into the project (gradually).
-- A shares can only be purchased in 100-share lots. (=Portfolio.lot_size=)
-- it's T+1: stock bought today can only be sold next day. (=Position.available=, =sell_lots=)
-- main-board stocks have a 10% price change limit.
-
-主板风险警示股票？
-* packages
-
-- Enum and dataclasses for building the vocabulary
-- Decimal is useful, but adds complexity (not used the this version)
-- DuckDB? SQLite? still unsettled.
-- [[https://akshare.akfamily.xyz/data/stock/stock.html][akshare]] installed, but its eastmoney path is blocked here and its Tencent wrapper is a per-year loop; use the Tencent endpoint directly instead.
-- foundamentals, macros, etc
-
-Nothing is imported yet beyond the standard library. Money is a plain =float=, so the only import so far is =math=, for the =isclose= that ratio checks need.
-
 * wishful plan
 
 this system is used to help making buy/sell decisions, but the actual executions are done manually, outside the system.
@@ -256,13 +236,26 @@ It returns the account it reasoned about as well as the orders, so a caller can 
 
 The ticket is deliberately not rendered inside =trade=: =trade= stays a pure state-in/orders-out function, and the caller renders the report with =report.py=.
 The risk picture *is* part of the session, not just decoration for the human, so the report leads with it, before the ticket.
+
 * watches
 :PROPERTIES:
 :header-args:python: :session watches :results none :kernel notes :exports both
 :END:
 
 there are thousands of stocks in the market, we must determine which should come under consideration.
-For the moment, this is just a hand-picked list.
+
+For the moment, this is just a hand-picked list for demonstration purpose.
+As a starting point, we only trade main board stocks.
+
+we now need a curated, documented watchlist, say about 20-30?
+- liquidity
+- volatility? shouldn't be too risky.
+- size floor?
+- price shouldn't be too high, considering capital constraint
+- sector coverage? maybe key sectors from the new five-year plan
+- exclude ST/risk-warned names
+
+It goes without saying that this first step, choosing the right instruments, is THE most important step in most trading systems, so there MUST have already been plently of existing wisdom in this regard.
 
 ** open questions
 - replace the example watch list with a realistic one
@@ -360,16 +353,20 @@ other useful concepts, that I still don't know how to integrate:
 :REVIEW_DATA:
 | position | ease | box | interval | due                  |
 |----------+------+-----+----------+----------------------|
-| front    | 2.50 |   4 |    16.04 | 2026-11-25T08:41:23Z |
+| front    | 2.50 |   5 |    38.80 | 2027-01-03T06:24:29Z |
 :END:
 
 The booking system consists of three parts: the static account (holding at any specific moment), the accumulating ledger (the total trading history), and how to replay the ledger to get the account.
+logic flow: lot -> position -> account; cash flow + fill -> entry -> ledger; then =replay(ledger, as_of)= into account.
 
-=replay(ledger, as_of)= answers "what did the account look like then" from the same tuple at any moment, which is what a backtest needs and what keeps the state from drifting away from what was actually executed.
+One account contains multiple positions, and each position is a *bag of lots* rather than a quantity and an average price.
 
 We currently only have one ledger, which opens with the paper-trading starting capital and no positions. Future fills will go into the ledger, then replayed into the account.
 
-One account contains multiple positions, and each position is a *bag of lots* rather than a quantity and an average price.
+replay answers "what did the account look like then" from the same tuple at any moment, which is what a backtest needs and what keeps the state from drifting away from what was actually executed.
+the replay keeps two tracks, a cash change, and a lot book; buying inserts lots, selling consumes lots FIFO.
+
+This module is heavy in data type definitions; most of the processing logic belongs to replay.
 
 ** the account
 
@@ -404,7 +401,7 @@ A fill carries the *executed* price, so it also records the slippage against the
 
 The paper-trading ledger is the module's data rather than logic. =LEDGER= grows as later fills are appended.
 
-** replay ledger into account
+** the replay
 
 Replay is two independent folds, which is the nicest part of the design.
 1. =cash_delta(entry)= gives each entry's signed cash effect, and cash is just their sum.
@@ -428,15 +425,9 @@ Cash is one running balance: the sum of the =CashFlow= entries and the fills.
 
 Two things about the shape are deliberate. The prices and names are keyword-only, so a caller cannot swap them by position. And the filter is =entry.date<=as_of=, not =<=, because an entry dated exactly =as_of= has happened by the end of that day.
 
-** data flow
+** open questions
 
-lot -> position -> account; cash flow + fill -> entry -> ledger; then replay ledger into account.
-
-the replay keeps two tracks, a cash change, and a lot book; buying inserts lots, selling consumes lots FIFO.
-
-This module is heavy in data type definitions; most of the processing logic belongs to replay.
-
-** next steps
+Persistence, validation, order tracking, and the cost model (fees, stamp duty, slippage) are the gap between the demo and real paper trading.
 
 1. order is the intention, fill is what actually happens. we need =record(ledger, fill)= to write fills to ledger.
 2. a =Fill= does not yet reference the =Order= it came from, so slippage cannot be recovered automatically.
@@ -446,42 +437,76 @@ This module is heavy in data type definitions; most of the processing logic belo
 6. Trade, a logical round trip or lifecycle grouping of orders and fills.
 7. reconsider float vs integer cents when the ledger must reconcile to the fen.
 * beliefs
-:PROPERTIES:
-:header-args:python: :session beliefs :results none :kernel notes :exports both
-:END:
 
-Inference turns the point-in-time market into one belief per watched instrument. Beliefs depend on market data, not on the account; the decision step combines them with holdings and explicit rules.
+Inference turns the point-in-time market into one belief per watched instrument.
+Beliefs should only depend on market data, not on the account.
 
-The first model is momentum over the observed market window: adjusted close at the end divided by adjusted close at the start, minus one. This treats recent performance as evidence about expected return and avoids dividend-related price drops. Each belief also carries the latest raw close as its mark, so orders for unheld instruments have a reference price. It does not model uncertainty or use the current account.
+Flow (need update): =Market.adjusted_closes= → window return; =Market.closes= → raw mark → =Belief= per symbol.
 
-Flow: =Market.adjusted_closes= → window return; =Market.closes= → raw mark → =Belief= per symbol.
+Presently Belief carries the latest raw close as its mark, and a momentum-derived expected return.
+It does not model uncertainty yet, and it does not consider anything other than historical data.
 
-The window comes from =gather=. Changing the horizon, combining other signals, or estimating uncertainty are later model choices.
+The current momentum is just a simple placeholder: the percentage price (adjusted close) change.
+I think for the next step we can implement a mixture of long-term momentum and short-term reversal system.
+
+But exactly how long, how short, and how to weight them: the exact values can be deferred.
+We decide the watchlist first, then analyze historical data, then make an informed decision.
+
+** open questions
+
+- estimating uncertainty (stochastic volatility as starter? or even simpler AR)
+- joint belief modeling (with partial pooling) might give more accurate predictions
+- sentiment analysis
+- in the end, the different models might serve as tools an AI orchestrator use
 
 * orders
 
-The decision step combines the account, beliefs, explicit =Rules=, and =as_of= date to produce manual order intentions. Rules are passed in so the human can track and adjust policy. Beliefs carry the current raw mark, including for instruments not already held; positions also retain their account mark. Rebalancing does not execute orders.
+The decision step combines the account, beliefs, explicit =Rules=, and =as_of= date to produce manual order intentions.
+It does not execute orders.
+Rules are passed in so the human can track and adjust policy.
+Beliefs carry the current raw mark, including instruments not already held; positions also retain their account mark.
 
-The initial rules are a 10% cash reserve, a 15% maximum position weight, 100-share buy and partial-sell lots, and T+1 selling. A positive expected return makes a symbol eligible to buy; a nonpositive or missing belief signals an exit. This is a simple placeholder policy.
+The trading rules are:
+- a 10% cash reserve,
+- a 15% maximum position weight,
+- 100-share buy and partial-sell lots,
+- and T+1 selling.
 
-The rebalancing flow is:
+the transaction costs:
+- commission 0.025% with 5-yuan minimum,
+- stamp duty 0.05%, sell-side only,
+- transfer fee 0.001% on both sides,
+
+The current rebalancing flow is:
 1. Sell eligible shares in positions with a nonpositive or missing belief, and trim positions over their cap, subject to T+1.
 2. Rank positive-belief symbols by expected return.
 3. Allocate only current cash above the reserve, respecting the per-position cap and 100-share buy lots. Expected sell proceeds are not included in the buy budget.
 4. Return sells before buys.
 
-A full exit may sell the entire available position, including a remainder below 100 shares. A partial sell uses whole lots. An order records symbol, side, quantity, reference price, and reason. A fill is recorded separately after the human places the order; comparing fill and reference prices can later measure slippage.
+A full exit may sell the entire available position, including a remainder below 100 shares.
+A partial sell uses whole lots.
+An order records symbol, side, quantity, reference price, and reason.
+A fill is recorded separately after the human places the order; comparing fill and reference prices can later measure slippage.
 
-Whether to report an over-cap remainder that T+1 prevents selling is left for evaluation. Handling failed sells and reallocating their expected proceeds is deferred; buys are budgeted from current cash only.
+Whether to report an over-cap remainder that T+1 prevents selling is left for evaluation.
+Handling failed sells and reallocating their expected proceeds is deferred; buys are budgeted from current cash only.
 * reports
 
-render the ticket
+report should give a good overview of the current account, the action to take, and its consequences.
 
-report describes the current account and proposed batch so the human can review risk before acting. Begin with equity, cash weight, largest position weight, and rule violations.
+The report presents the risk picture first, equity, cash weight, largest position weight, and rule violations.
+Might also report the current positions? So we can compare current holding with the actions.
 
-Historical performance, drawdown, attribution, and benchmark comparison need an explicit time-series design and remain open decisions.
+Then a readable ticket with symbol names, side, quantity, reference price, and reason.
+TODO: add costs on the ticket.
 
-The report presents the risk picture first, then a readable ticket with symbol names, side, quantity, reference price, and reason. It ends with the cash released or used by the batch. Formatting and reporting stay separate from placing orders.
+It ends with the cash released or used by the batch. Formatting and reporting stay separate from placing orders.
+
+** open questions
+
+Historical performance, drawdown, attribution, and benchmark comparisons.
+These need an explicit time-series design and remain open decisions.
+
 * backtesting
 
 wait till I have some (paper) trading data in.

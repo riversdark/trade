@@ -25,7 +25,7 @@ def trade(as_of: date, ledger: Ledger, rules: Rules = Rules()) -> tuple[Account,
 
 def test() -> None:
 
-    as_of = date(2026, 8, 25)
+    as_of = date(2026, 8, 25) # Tuesday
     rules = Rules()
 
     # a fresh account: the opening cash flow only
@@ -39,7 +39,7 @@ def test() -> None:
         Fill("000001", date(2026, 8, 26), Side.BUY, 2000, 11.73),
         Fill("600036", date(2026, 8, 26), Side.BUY, 300, 39.80),
     )
-    later = date(2026, 9, 1)
+    later = date(2026, 9, 1)  # next Tuesday
     account, orders = trade(later, ledger, rules)
     print(report(account, orders, rules, later, names=load_names()))
 
