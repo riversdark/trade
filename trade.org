@@ -244,22 +244,33 @@ The risk picture *is* part of the session, not just decoration for the human, so
 
 there are thousands of stocks in the market, we must determine which should come under consideration.
 
-For the moment, this is just a hand-picked list for demonstration purpose.
-As a starting point, we only trade main board stocks.
+For the moment this is just a hand-picked list, and we only trade main board stocks.
 
-we now need a curated, documented watchlist, say about 20-30?
+The current list is a curated, documented one taking into consideration
 - liquidity
 - volatility? shouldn't be too risky.
-- size floor?
+- size floor? what is this.
 - price shouldn't be too high, considering capital constraint
 - sector coverage? maybe key sectors from the new five-year plan
 - exclude ST/risk-warned names
 
-It goes without saying that this first step, choosing the right instruments, is THE most important step in most trading systems, so there MUST have already been plently of existing wisdom in this regard.
+some candidates (main-board only, grouped by sector/plan themes):
+- Financials/high-dividend SOE: 601398 ICBC, 601288 ABC, 600036 CMB*, 600000 SPDB, 000001 PAB, 601318 Ping An*, 600030 CITIC Securities
+- Consumer: 000858 Wuliangye, 000568 Luzhou Laojiao, 600887 Yili, 603288 Haitian, 000333 Midea, 600690 Haier
+- Industrial/new energy/defense: 002594 BYD, 600150 CSSC, 000425 XCMG, 601766 CRRC, 600900 Yangtze Power, 601088 Shenhua, 601857 PetroChina
+- TMT / tech self-sufficiency: 002415 Hikvision, 000977 Inspur, 002230 iFlytek, 002475 Luxshare, 600745 *ST Wingtech (excluded), 603501 OmniVision
+- Healthcare: 600276 Hengrui, 000538 Yunnan Baiyao, 600196 Fosun
+- Resources: 600111 Northern Rare
+
+The final list lives in =watches.py=. ABC (601288) and SPDB (600000) remain candidates only: =bars/= has no snapshot for them, so =gather= would raise =FileNotFoundError= until a refresh fetches their history.
 
 ** open questions
+
+It goes without saying that this first step, choosing the right instruments, is THE most important step in most trading systems, so there MUST have already been plently of existing wisdom in this regard.
+
 - replace the example watch list with a realistic one
 - determine on the research() logic
+- how often should the watchlist be updated?
 * source (4)                                                :fc:
 :PROPERTIES:
 :header-args:python: :session source :results none :kernel notes :exports both
@@ -271,7 +282,7 @@ It goes without saying that this first step, choosing the right instruments, is 
 :REVIEW_DATA:
 | position | ease | box | interval | due                  |
 |----------+------+-----+----------+----------------------|
-| front    | 2.50 |   4 |    16.27 | 2026-11-28T19:58:14Z |
+| front    | 2.50 |   5 |    40.79 | 2027-01-09T20:40:42Z |
 :END:
 
 (symbol) -> market_code -> HTTP requests -> writers -> refreshed snapshot.

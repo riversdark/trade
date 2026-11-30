@@ -95,12 +95,12 @@ def test() -> None:
     print(f"bar: {bar.date} O{bar.open} H{bar.high} L{bar.low} "
           f"C{bar.close} V{bar.volume}")
 
-    stored = read("000528", "raw")
+    stored = read("601398", "raw")
     assert len(stored) > 5
     assert [item.date for item in stored] == sorted(item.date for item in stored)
     assert all(item.low <= item.close <= item.high for item in stored)
     names = load_names()
-    assert names["000528"] == "柳工"
+    assert names["601398"] == "工商银行"
     print(f"read: {len(stored)} bars, {stored[0].date} .. {stored[-1].date}")
 
     as_of = date(2026, 8, 25)
@@ -112,16 +112,16 @@ def test() -> None:
                == tuple(bar.date for bar in inst.adjusted)
                for inst in snapshot.values())
     print(f"gather: {len(snapshot)} instruments, {WINDOW} bar window, "
-          f"mark 000528 {mark(snapshot, '000528')}")
+          f"mark 601398 {mark(snapshot, '601398')}")
 
     whole = gather(as_of, window=None)
     earlier = gather(date(2026, 6, 1))
-    assert len(whole["000528"].bars) >= len(snapshot["000528"].bars)
-    assert mark(earlier, "000528") != mark(snapshot, "000528")
+    assert len(whole["601398"].bars) >= len(snapshot["601398"].bars)
+    assert mark(earlier, "601398") != mark(snapshot, "601398")
     assert gather(date(2020, 1, 1)) == {}
-    print(f"history: {len(whole['000528'].bars)} stored vs "
-          f"{len(snapshot['000528'].bars)} kept; "
-          f"earlier mark {mark(earlier, '000528')}")
+    print(f"history: {len(whole['601398'].bars)} stored vs "
+          f"{len(snapshot['601398'].bars)} kept; "
+          f"earlier mark {mark(earlier, '601398')}")
     print("Market tests passed.")
 
 
