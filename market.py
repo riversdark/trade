@@ -1,11 +1,11 @@
 import csv
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
-# TODO: STORE comes from source and WATCHLIST is read as a global; a neutral
-# paths module plus explicit inputs would make the reader boundary clear.
-from source import STORE
 from watches import WATCHLIST
+
+STORE = Path.home() / "git" / "notes" / "projects" / "trade" / "bars"
 
 type Money = float           # cash, prices, and any amount of money
 type Quantity = int          # a count of shares
@@ -34,12 +34,12 @@ class Instrument:
 
     @property
     def closes(self) -> tuple[Money, ...]:
-        """Unadjusted closes, oldest first: the mark's input."""
+        """Unadjusted closes, oldest first: latest_close's input."""
         return tuple(bar.close for bar in self.bars)
 
     @property
     def adjusted_closes(self) -> tuple[Money, ...]:
-        """Dividend-continuous closes: for returns, never for marks."""
+        """Dividend-continuous closes: for returns, never for prices."""
         return tuple(bar.close for bar in self.adjusted)
 
 type Market = dict[str, Instrument]     # symbol -> instrument
@@ -61,7 +61,7 @@ def load_names() -> dict[str, str]:
         return {row["symbol"]: row["name"] for row in csv.DictReader(handle)}
 
 
-def mark(market: Market, symbol: str) -> Money:
+def latest_close(market: Market, symbol: str) -> Money:
     """The latest raw close, which is the one price a session works from."""
     return market[symbol].bars[-1].close
 
@@ -112,16 +112,16 @@ def test() -> None:
                == tuple(bar.date for bar in inst.adjusted)
                for inst in snapshot.values())
     print(f"gather: {len(snapshot)} instruments, {WINDOW} bar window, "
-          f"mark 601398 {mark(snapshot, '601398')}")
+          f"latest_close 601398 {latest_close(snapshot, '601398')}")
 
     whole = gather(as_of, window=None)
     earlier = gather(date(2026, 6, 1))
     assert len(whole["601398"].bars) >= len(snapshot["601398"].bars)
-    assert mark(earlier, "601398") != mark(snapshot, "601398")
+    assert latest_close(earlier, "601398") != latest_close(snapshot, "601398")
     assert gather(date(2020, 1, 1)) == {}
     print(f"history: {len(whole['601398'].bars)} stored vs "
           f"{len(snapshot['601398'].bars)} kept; "
-          f"earlier mark {mark(earlier, '601398')}")
+          f"earlier price {latest_close(earlier, '601398')}")
     print("Market tests passed.")
 
 

@@ -3,9 +3,9 @@ from dataclasses import dataclass
 from datetime import date
 from math import ceil, floor
 
-from account import Account, Lot, Position, Side
-from inference import Beliefs, infer
-from market import Money, Quantity, gather
+from account import Account, Position, Side
+from beliefs import Beliefs
+from market import Money, Quantity
 
 
 @dataclass(frozen=True)
@@ -45,14 +45,14 @@ def _sell_quantity(position: Position, as_of: date, rules: Rules,
     needed_lots = ceil(excess_value / (position.price * rules.lot_size))
     return min(available, needed_lots * rules.lot_size)
 
-def rebalance(acct: Account, blfs: Beliefs, rules: Rules,
+def rebalance(account: Account, beliefs: Beliefs, rules: Rules,
               as_of: date) -> Orders:
     """Sell nonpositive beliefs or excess weight, then buy from current cash."""
-    equity = acct.equity
-    positions = {position.symbol: position for position in acct.positions}
+    equity = account.equity
+    positions = {position.symbol: position for position in account.positions}
     sells = []
-    for position in acct.positions:
-        belief = blfs.get(position.symbol)
+    for position in account.positions:
+        belief = beliefs.get(position.symbol)
         exit_position = belief is None or belief.expected_return <= 0
         quantity = _sell_quantity(
             position, as_of, rules, exit_position, equity,
@@ -65,10 +65,10 @@ def rebalance(acct: Account, blfs: Beliefs, rules: Rules,
 
     # Sell proceeds are deliberately excluded: only cash already in the account
     # can fund these buy intentions.
-    cash_to_spend = max(0.0, acct.cash - rules.cash_reserve * equity)
+    cash_to_spend = max(0.0, account.cash - rules.cash_reserve * equity)
     buys = []
     candidates = sorted(
-        ((symbol, belief) for symbol, belief in blfs.items()
+        ((symbol, belief) for symbol, belief in beliefs.items()
          if belief.expected_return > 0),
         key=lambda item: item[1].expected_return,
         reverse=True,
@@ -77,22 +77,27 @@ def rebalance(acct: Account, blfs: Beliefs, rules: Rules,
         current_value = positions[symbol].value if symbol in positions else 0.0
         room = max(0.0, rules.max_position * equity - current_value)
         budget = min(cash_to_spend, room)
-        quantity = _whole_lots(floor(budget / belief.mark), rules.lot_size)
+        quantity = _whole_lots(floor(budget / belief.price), rules.lot_size)
         if quantity:
-            cost = quantity * belief.mark
-            buys.append(Order(symbol, Side.BUY, quantity, belief.mark,
-                              "positive expected return; highest-ranked affordable allocation"))
+            cost = quantity * belief.price
+            reason = "positive expected return; highest-ranked affordable allocation"
+            buys.append(Order(symbol, Side.BUY, quantity, belief.price, reason))
             cash_to_spend -= cost
 
     return tuple(sells + buys)
 
-def test():
+def test() -> None:
     """Demonstrate buying and T+1 selling with the local market snapshot."""
+    from account import Lot
+    from beliefs import infer
+    from market import gather
+
     as_of = date(2026, 8, 25)
     market = gather(as_of, 60)
     beliefs = infer(market)
     rules = Rules()
 
+    # cash account buying
     cash_account = Account(50000.0, ())
     buy_orders = rebalance(cash_account, beliefs, rules, as_of)
     assert all(order.side is Side.BUY for order in buy_orders)
@@ -103,14 +108,15 @@ def test():
         <= cash_account.cash - rules.cash_reserve * cash_account.equity
     print("Buys:", buy_orders)
 
+    # T+1 selling
     symbol = next(symbol for symbol, belief in beliefs.items()
                   if belief.expected_return <= 0)
-    mark = beliefs[symbol].mark
+    price = beliefs[symbol].price
     position = Position(
         symbol, market[symbol].name,
-        (Lot(date(2026, 8, 24), 100, mark),
-         Lot(as_of, 50, mark)),
-        mark,
+        (Lot(date(2026, 8, 24), 100, price),
+         Lot(as_of, 50, price)),
+        price=price,
     )
     sell_orders = rebalance(
         Account(10000.0, (position,)), {symbol: beliefs[symbol]}, rules, as_of,

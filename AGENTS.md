@@ -45,7 +45,7 @@ Start each session the same way:
 - `source.py` — the only network-facing module; fetches and writes market snapshots.
 - `market.py` — point-in-time market data; `gather()` omits symbols with no bars by `as_of`.
 - `account.py` — account and ledger; `LEDGER` is the current account history.
-- `inference.py` — beliefs from the market snapshot.
+- `beliefs.py` — beliefs inferred from the market snapshot; instruments without adjusted closes are omitted.
 - `orders.py` — rebalance rules and manual order intentions.
 - `trade.py` — one trading session: gather → replay → infer → rebalance; `test()` prints the session report.
 - `report.py` — renders the session report: risk picture and order ticket.
@@ -68,9 +68,12 @@ Data lives outside the code: `bars/raw/` and `bars/qfq/` hold one CSV per symbol
 ## script conventions
 
 - Order definitions by dependency so the script reads top to bottom. Import order is managed by ruff (isort); run `.venv/bin/ruff check --fix .` to fix or verify.
+- Import with `from <module> import <names>`, never `import <module>`. That leaves the module name unbound, so its lowercase word is free for a value of its type; mix the styles and a local does shadow a module handle (ruff reports `F821`/`F823`). No abbreviations for these names (`mkt`, `acct`, `blfs`): the full word is safe.
 - Keep explanations close to the code. Use brief comments and one-line docstrings for local intent; put longer design reasoning in `trade.org`.
 - Keep examples small and offline by default. Each module's `test()` should be a runnable demonstration under `if __name__ == "__main__":`. The deliberate exception is `source.py`, whose no-argument checks call live endpoints and write only to temporary test directories.
 - Use exact `==` for quantities, cash, and marked values that are integer sums. Use `math.isclose` for divided values such as cost per share, weights, and returns.
+- One word, one meaning: `price` is the noun for a value per share (`Lot`, `Fill`, `Order`, `Position`, `Belief`); `market.latest_close` is the verb that reads today's price. Do not use `mark` as a noun.
+- A module is named for the artifact it defines: `market.py` defines `Market`, `account.py` defines `Account`, `beliefs.py` defines `Beliefs`. Singular when the artifact is one structure (`market`, `account`, `report`), plural when it is a collection (`orders`, `watches`, `beliefs`). Some modules are a noun with no verb -- `watches.py` is configuration.
 
 ## working with the human
 

@@ -3,23 +3,62 @@ name = "ctrade"
 version = "0.1.0"
 description = "Research-first, risk-aware trading tools for Chinese A-shares"
 requires-python = ">=3.12"
+dependencies = [
+]
 
 [dependency-groups]
 dev = [
     "ipython>=9.18.1",
     "ruff>=0.17.3",
     "ty>=0.0.95",
+    "marimo>=0.26.1",
 ]
 
 [tool.ruff.lint]
-select = ["I"]
+# Ruff's own default is ["E4", "E7", "E9", "F"]; "I" alone checks only import order.
+select = [
+    "E", "W", "F",  # pycodestyle, pycodestyle warnings, pyflakes: syntax, line length,
+                    # undefined names, stale or unused imports and locals
+    "I",            # isort: import order, with known-first-party below
+    "A",            # flake8-builtins: a name shadowing sum/type/input/...
+    "ANN",          # annotations: production code and test() stay fully typed
+    "ARG",          # unused function arguments
+    "UP",           # pyupgrade: keep py312 syntax (type aliases, X | None)
+    "C4",           # comprehensions: redundant or wrong-shaped comprehensions
+    "ERA",          # commented-out code
+    "PIE",          # pie-coder: redundant pass/else, unnecessary spread
+    "PLW",          # pylint warnings: redefined loop vars, globals used but never assigned
+    "RET",          # unnecessary returns after else/raise/continue
+    "SIM",          # simplify: collapsible conditions, ternaries that read better
+    "B",            # flake8-bugbear: assert False, mutable defaults, loop-variable capture
+    "TID",          # flake8-tidy-imports: the banned-api block below
+    "N",            # pep8-naming: type/function/constant naming
+]
+# Deliberately left off, so the reason outlives the decision:
+#   PLC0415  imports inside test() are the chosen convention (14 hits by design)
+#   T201     print is the report and the demo interface (31 hits)
+#   DTZ      date-only domain; source.py's date.today() is deliberate
+#   RUF005   LEDGER + (Fill(...)) reads as ledger growth
+
+[tool.ruff.lint.flake8-bugbear]
+# Rules is a frozen dataclass, so a shared default instance is safe here.
+extend-immutable-calls = ["orders.Rules"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"source" = { msg = "the decision path stays offline; only source.py touches the network" }
+"urllib" = { msg = "no network in the decision path" }
+"http" = { msg = "no network in the decision path" }
+
+[tool.ruff.lint.per-file-ignores]
+"source.py" = ["TID251"]
 
 [tool.ruff.lint.isort]
 known-first-party = [
     "account",
-    "inference",
+    "beliefs",
     "market",
     "orders",
+    "report",
     "source",
     "trade",
     "watches",

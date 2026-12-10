@@ -5,8 +5,7 @@ changes them, and it never places anything.
 """
 from datetime import date
 
-from account import LEDGER, Account, Lot, Position, Side
-from market import load_names
+from account import Account, Side
 from orders import Orders, Rules
 
 
@@ -32,7 +31,7 @@ def _violations(account: Account, rules: Rules) -> list[str]:
 def report(account: Account, orders: Orders, rules: Rules,
            as_of: date, *, names: dict[str, str]) -> str:
     """Render the session report: risk picture first, then the ticket."""
-    lines = [f"session {as_of}", "risk:"]
+    lines = [f"\nsession {as_of}", "risk:"]
     lines.append(f"  equity {account.equity:.2f}")
     lines.append(f"  cash {account.cash:.2f} ({account.cash_weight:.1%})")
     if account.positions:
@@ -66,6 +65,8 @@ def report(account: Account, orders: Orders, rules: Rules,
 
 def test() -> None:
 
+    from account import LEDGER, Lot, Position
+    from market import load_names
     from trade import trade
 
     as_of = date(2026, 8, 25)

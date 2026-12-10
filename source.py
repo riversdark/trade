@@ -8,6 +8,7 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
+from market import STORE
 from watches import WATCHLIST
 
 KLINE = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get"
@@ -19,7 +20,6 @@ DELAY = 0.35    # Seconds between symbol requests
 BATCH = 50      # symbols per quote request
 RETRIES = 3
 
-STORE = Path.home() / "git" / "notes" / "projects" / "trade" / "bars"
 SERIES = ("raw", "qfq")
 ADJUST = {"raw": "", "qfq": "qfq"}
 

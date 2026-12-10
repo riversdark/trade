@@ -1,6 +1,6 @@
 :PROPERTIES:
 :ID:       2cdd1350-f399-4f7e-a7f6-3bdb6aead01f
-:header-args:python: :tangle no :mkdirp yes
+:header-args:python: :session trade :results none :kernel trade :exports both
 :END:
 #+title: ctrade
 #+startup: hideblocks
@@ -58,7 +58,7 @@ Backtesting and historical performance are not built.
 :    v
 : market.gather(as_of) --> Market {symbol: Instrument}
 :    |                                  |
-:    |                                  +--> inference.infer --> Beliefs
+:    |                                  +--> beliefs.infer  --> Beliefs
 :    |                                                              |
 :    +--> account.replay(LEDGER, as_of, names, prices) --> Account  |
 :                                                             |     |
@@ -203,7 +203,7 @@ I heard that the Chinese market is regime-dependent and policy-driven. how to un
 | position | ease | box | interval | due                  |
 |----------+------+-----+----------+----------------------|
 |        0 | 2.50 |   5 |    38.74 | 2026-12-11T21:29:45Z |
-|        1 | 2.50 |   5 |    36.79 | 2026-12-09T22:44:28Z |
+|        1 | 2.50 |   6 |    87.85 | 2027-03-07T22:18:32Z |
 :END:
 
 These are *price adjustment methods* for {{dividends, splits, and rights issues}@0}. They remove artificial gaps so charts and returns are continuous.
@@ -243,26 +243,24 @@ The risk picture *is* part of the session, not just decoration for the human, so
 :END:
 
 there are thousands of stocks in the market, we must determine which should come under consideration.
-
 For the moment this is just a hand-picked list, and we only trade main board stocks.
 
 The current list is a curated, documented one taking into consideration
-- liquidity
-- volatility? shouldn't be too risky.
-- size floor? what is this.
+- liquidity: size floor total market value >= 500亿元, daily turnover >= 200M CNY.
+- volatility? annualised volatility < 80%.
 - price shouldn't be too high, considering capital constraint
 - sector coverage? maybe key sectors from the new five-year plan
 - exclude ST/risk-warned names
 
 some candidates (main-board only, grouped by sector/plan themes):
-- Financials/high-dividend SOE: 601398 ICBC, 601288 ABC, 600036 CMB*, 600000 SPDB, 000001 PAB, 601318 Ping An*, 600030 CITIC Securities
+- Financials/high-dividend SOE: 601398 ICBC, 600036 CMB, 000001 PAB, 601318 Ping An, 600030 CITIC Securities
 - Consumer: 000858 Wuliangye, 000568 Luzhou Laojiao, 600887 Yili, 603288 Haitian, 000333 Midea, 600690 Haier
 - Industrial/new energy/defense: 002594 BYD, 600150 CSSC, 000425 XCMG, 601766 CRRC, 600900 Yangtze Power, 601088 Shenhua, 601857 PetroChina
 - TMT / tech self-sufficiency: 002415 Hikvision, 000977 Inspur, 002230 iFlytek, 002475 Luxshare, 600745 *ST Wingtech (excluded), 603501 OmniVision
 - Healthcare: 600276 Hengrui, 000538 Yunnan Baiyao, 600196 Fosun
 - Resources: 600111 Northern Rare
 
-The final list lives in =watches.py=. ABC (601288) and SPDB (600000) remain candidates only: =bars/= has no snapshot for them, so =gather= would raise =FileNotFoundError= until a refresh fetches their history.
+The final list lives in =watches.py=.
 
 ** open questions
 
@@ -271,21 +269,22 @@ It goes without saying that this first step, choosing the right instruments, is 
 - replace the example watch list with a realistic one
 - determine on the research() logic
 - how often should the watchlist be updated?
-* source (4)                                                :fc:
+* source                                                    :fc:
 :PROPERTIES:
-:header-args:python: :session source :results none :kernel notes :exports both
-:FC_CREATED: 2026-11-02T03:33:42Z
-:FC_TYPE:  normal
-:FC_ALGO:  sm2
 :ID:       30e6b429-738f-4d53-844a-83608ce0daca
+:FC_CREATED: 2026-12-04T03:50:29Z
+:FC_TYPE:  cloze
+:FC_ALGO:  sm2
+:FC_CLOZE_MAX: 0
+:FC_CLOZE_TYPE: deletion
 :END:
 :REVIEW_DATA:
 | position | ease | box | interval | due                  |
 |----------+------+-----+----------+----------------------|
-| front    | 2.50 |   5 |    40.79 | 2027-01-09T20:40:42Z |
+|        0 | 2.50 |   3 |     6.00 | 2026-12-12T09:22:56Z |
 :END:
 
-(symbol) -> market_code -> HTTP requests -> writers -> refreshed snapshot.
+(symbols) -> market_code -> HTTP requests -> writers -> {{refreshed}{..ed}@0} snapshots.
 
 This fetches Tencent responses and writes the local CSV snapshots.
 I've tried tushare and akshare before, but neither seem to have stable API accesses due to EastMoney limits.
@@ -316,33 +315,41 @@ Running =python source.py= executes the live fetch checks, which write only to t
 - refresh currently fetches 640 bars and replace the old records, so some data are fetched repeatedly, and earlier data are lost.
 - we might need whole history of instrument to understand its evolution, but I'm not sure the data is available at this endpoint.
 - The script's no-argument =test()= calls live endpoints, so it needs network access and the returned rows change over time.
-* market (2)
+* market                                                    :fc:
+:PROPERTIES:
+:FC_CREATED: 2026-12-04T03:41:01Z
+:FC_TYPE:  cloze
+:FC_ALGO:  sm2
+:ID:       21637ef9-a471-433b-a5be-e750a36a9565
+:FC_CLOZE_MAX: 1
+:FC_CLOZE_TYPE: deletion
+:END:
+:REVIEW_DATA:
+| position | ease | box | interval | due                  |
+|----------+------+-----+----------+----------------------|
+|        0 | 2.50 |   3 |     6.00 | 2026-12-13T00:23:50Z |
+|        1 | 2.50 |   3 |     6.00 | 2026-12-14T07:48:15Z |
+:END:
 
-This module reads the snapshot into market types and gathers the point-in-time =Market= used by a session. The session path reads local data.
+This module defines the market types, and then gathers the point-in-time =Market= used by a session.
+The reads are local only, no network requirement.
 
-** read snapshot into market types
+flow: Bars -> Instruments -> Market -> {{read/names}{2}@0} -> {{gather market, extract latest close}{2}@1}.
+
+The CSV column contract is =date,open,high,low,close,volume=. The source module writes that order; this reader maps by column name and constructs the market's =Bar= type.
 
 =Money= and =Quantity= live here rather than in =book=, because a price is market data before it is account state. We simply use floats for money.
 
 =volume= is in 手 -- lots of 100 shares. The date is a trading day because the source is end-of-day. The reader preserves oldest-first order, so the first and last elements have stable meanings without sorting at each call site.
 
-Two series per instrument: raw prices are used for marks that reconcile to fills; qfq prices are used for returns across dividends. They are properties rather than duplicated tuples, so each view stays aligned with its bars.
-
-The CSV column contract is =date,open,high,low,close,volume=. The source module writes that order; this reader maps by column name and constructs the market's =Bar= type. A missing file raises =FileNotFoundError= so an incomplete snapshot cannot quietly look like an empty market.
-
-** gather: point-in-time market
-
-=mark= is the single definition of the current price. A missing symbol raises =KeyError=: a holding absent from the market is an upstream problem, not a zero-valued position.
+Each =Instrument= can have two ordered series of Bars: raw bars for the prices that reconcile to fills; qfq bars for returns across dividends. The closes are properties rather than duplicated tuples, so each view stays aligned with its bars.
+The Market is simply a collection of Instruments.
 
 The default window is a modelling choice, not a property of the stored snapshot. Keep the full history on disk; =gather= selects the recent window passed downstream. At 60 trading days, the current momentum window is roughly a quarter; =window=None= exposes all stored history.
 
-=gather= reads only local files. =as_of= filters out later rows and omits symbols with no history by that date. =window= limits the rows passed downstream, while raw and adjusted bars are intersected by date so marks and returns refer to matching days.
+=gather= reads only local files. =as_of= filters out later rows and omits symbols with no history by that date. =window= limits the rows passed downstream, while raw and adjusted bars are intersected by date so prices and returns refer to matching days.
 
-If WINDOW not specified we'll gather all historical data.
-
-** data flow
-
-Bars -> Instruments -> Market -> read + names -> gather/mark.
+=latest_close= is the single definition of the current price. A missing symbol raises =KeyError=: a holding absent from the market is an upstream problem, not a zero-valued position.
 
 ** next steps
 
@@ -354,17 +361,9 @@ other useful concepts, that I still don't know how to integrate:
 - DataSource, DataSnapshot, and provenance (=source= and =bars/= are the thinnest version: one source, one directory, no recorded fetch date)
 - corporate actions, suspensions, delistings, and adjustment policies
 - data-quality checks and protection against look-ahead/survivorship biases
-* account (3)                                               :fc:
+* account
 :PROPERTIES:
-:FC_CREATED: 2026-10-31T11:26:23Z
-:FC_TYPE:  normal
-:FC_ALGO:  sm2
 :ID:       50d8747b-e30c-4400-ba5a-dafe86cda4d1
-:END:
-:REVIEW_DATA:
-| position | ease | box | interval | due                  |
-|----------+------+-----+----------+----------------------|
-| front    | 2.50 |   5 |    38.80 | 2027-01-03T06:24:29Z |
 :END:
 
 The booking system consists of three parts: the static account (holding at any specific moment), the accumulating ledger (the total trading history), and how to replay the ledger to get the account.
@@ -389,7 +388,7 @@ Lot, Position, and Account are all frozen dataclasses. Immutability makes them b
 
 The purchase date is per lot rather than per position, which is what makes T+1 exact: a position accumulated across two days is only partly sellable on the second.
 
-=price= is the mark the position was valued at, supplied by the caller because the book does not know about markets. Storing it rather than looking it up makes =value= a total property, so one position cannot be priced two different ways inside one session.
+=price= is the reference price the position was valued at, supplied by the caller because the book does not know about markets. Storing it rather than looking it up makes =value= a total property, so one position cannot be priced two different ways inside one session.
 
 =available= is *strictly* before =as_of=, so a lot bought today is not sellable today; and the date is a parameter rather than a clock reading, so the same position answers for any past or future moment. =cost= is a weighted average over the lots and is derived rather than stored -- no stored average can disagree with the lots it came from.
 
@@ -452,9 +451,9 @@ Persistence, validation, order tracking, and the cost model (fees, stamp duty, s
 Inference turns the point-in-time market into one belief per watched instrument.
 Beliefs should only depend on market data, not on the account.
 
-Flow (need update): =Market.adjusted_closes= → window return; =Market.closes= → raw mark → =Belief= per symbol.
+Flow (need update): =Market.adjusted_closes= → window return; =Market.closes= → raw price → =Belief= per symbol.
 
-Presently Belief carries the latest raw close as its mark, and a momentum-derived expected return.
+Presently Belief carries the latest raw close as its price, and a momentum-derived expected return.
 It does not model uncertainty yet, and it does not consider anything other than historical data.
 
 The current momentum is just a simple placeholder: the percentage price (adjusted close) change.
@@ -475,7 +474,7 @@ We decide the watchlist first, then analyze historical data, then make an inform
 The decision step combines the account, beliefs, explicit =Rules=, and =as_of= date to produce manual order intentions.
 It does not execute orders.
 Rules are passed in so the human can track and adjust policy.
-Beliefs carry the current raw mark, including instruments not already held; positions also retain their account mark.
+Beliefs carry the current raw price, including instruments not already held; positions also retain the price they were valued at in the account.
 
 The trading rules are:
 - a 10% cash reserve,

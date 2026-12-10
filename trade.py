@@ -6,31 +6,41 @@ market comes from the local snapshot.
 """
 from datetime import date
 
-from account import LEDGER, Account, Fill, Ledger, Side, replay
-from inference import infer
-from market import gather, load_names, mark
+from account import Account, Ledger, replay
+from beliefs import infer
+from market import gather, latest_close, load_names
 from orders import Orders, Rules, rebalance
-from report import report
 
 
-def trade(as_of: date, ledger: Ledger, rules: Rules = Rules()) -> tuple[Account, Orders]:
+def trade(as_of: date, ledger: Ledger,
+          rules: Rules = Rules()) -> tuple[Account, Orders]:
     """Run one session as of a date: state in, account and orders out."""
+    # update watchlist
+    # refresh database
     market = gather(as_of)
     names = load_names()
-    prices = {symbol: mark(market, symbol) for symbol in market}
+    prices = {symbol: latest_close(market, symbol) for symbol in market}
     account = replay(ledger, as_of, names=names, prices=prices)
     beliefs = infer(market)
     orders = rebalance(account, beliefs, rules, as_of)
+    # execute orders
+    # update ledger
     return account, orders
 
 def test() -> None:
 
-    as_of = date(2026, 8, 25) # Tuesday
+    from account import LEDGER, Fill, Side
+    from report import report
+
+    as_of = date(2026, 8, 25)
     rules = Rules()
 
     # a fresh account: the opening cash flow only
     account, orders = trade(as_of, LEDGER, rules)
-    print(report(account, orders, rules, as_of, names=load_names()))
+    first = report(account, orders, rules, as_of, names=load_names())
+    print(first)
+    assert orders and all(order.side is Side.BUY for order in orders)
+    assert "violations: none" in first
 
     # the next session, a few days after the ticket was executed by hand:
     # the fills are appended to the ledger, and the same pipeline sees them;
@@ -41,7 +51,9 @@ def test() -> None:
     )
     later = date(2026, 9, 1)  # next Tuesday
     account, orders = trade(later, ledger, rules)
-    print(report(account, orders, rules, later, names=load_names()))
+    second = report(account, orders, rules, later, names=load_names())
+    print(second)
+    assert "000001" in second and "over cap" in second
 
 if __name__ == "__main__":
 

@@ -1,4 +1,3 @@
-import math
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
@@ -16,7 +15,7 @@ class Lot:
 
 @dataclass(frozen=True)
 class Position:
-    """A holding in one instrument: its lots, its name, and its mark."""
+    """A holding in one instrument: its lots, its name, and its price."""
 
     symbol: str
     name: str
@@ -148,10 +147,12 @@ def lot_book(fills: tuple[Fill, ...]) -> dict[str, list[Lot]]:
             book.setdefault(fill.symbol, []).append(
                 Lot(fill.date, fill.quantity, fill.price))
         else:
-            book[fill.symbol] = sell_lots(book.get(fill.symbol, []), fill.quantity, fill.date)
+            book[fill.symbol] = sell_lots(
+                book.get(fill.symbol, []), fill.quantity, fill.date)
     return {symbol: lots for symbol, lots in book.items() if lots}
 
-def replay(ledger, as_of, *, names: dict[str, str], prices: dict[str, Money]) -> Account:
+def replay(ledger: Ledger, as_of: date,
+           *, names: dict[str, str], prices: dict[str, Money]) -> Account:
     """Fold the ledger into the account state at `as_of`."""
     entries = [entry for entry in ledger if entry.date <= as_of]
     cash = sum(cash_delta(entry) for entry in entries)
@@ -165,6 +166,8 @@ def replay(ledger, as_of, *, names: dict[str, str], prices: dict[str, Money]) ->
 
 def test() -> None:
     """Demonstrate account values, FIFO lots, and ledger replay."""
+    import math
+
     lots = [Lot(date(2026, 8, 20), 200, 11.1),
             Lot(date(2026, 8, 21), 100, 8.7)]
     position = Position("TEST", "Test", tuple(lots), price=12.0)
@@ -202,7 +205,7 @@ def test() -> None:
     except KeyError as error:
         assert "999999" in str(error)
     else:
-        assert False, "expected KeyError for an unknown symbol"
+        raise AssertionError("expected KeyError for an unknown symbol")
     print(f"account: cash {account.cash:.2f}, value {account.value:.2f}, "
           f"equity {account.equity:.2f}; "
           f"AAA {account.weight('AAA'):.1%}, BBB {account.weight('BBB'):.1%}, "
@@ -248,7 +251,7 @@ def test() -> None:
     except ValueError as error:
         assert "not enough shares" in str(error)
     else:
-        assert False, "today's lot should not be available under T+1"
+        raise AssertionError("today's lot should not be available under T+1")
     more_lots = [Lot(date(2026, 8, 20), 200, 11.1),
                  Lot(date(2026, 8, 20), 300, 11.1),
                  Lot(date(2026, 8, 21), 100, 8.7)]
@@ -266,7 +269,8 @@ def test() -> None:
     closed = lot_book((Fill("000528", buy_a, Side.BUY, 1000, 10.0),
                        Fill("000528", sell_a, Side.SELL, 1000, 12.0)))
     assert closed == {}
-    print(f"lot book: {sorted(book)}, 000528 {[lot.quantity for lot in book['000528']]}")
+    quantities = [lot.quantity for lot in book["000528"]]
+    print(f"lot book: {sorted(book)}, 000528 {quantities}")
 
     opening = replay(LEDGER, date(2026, 8, 25), names=names, prices=prices)
     assert opening.cash == 100000.0 and opening.positions == ()
@@ -294,7 +298,7 @@ def test() -> None:
     except ValueError as error:
         assert "not enough shares" in str(error)
     else:
-        assert False, "same-day sale should not be available under T+1"
+        raise AssertionError("same-day sale should not be available under T+1")
     print(f"replay: cash {account.cash:.2f}, equity {account.equity:.2f}, "
           f"000528 {account.position('000528').quantity} sh")
     print("Account tests passed.")
