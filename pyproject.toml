@@ -1,9 +1,11 @@
 [project]
-name = "ctrade"
+name = "trade"
 version = "0.1.0"
 description = "Research-first, risk-aware trading tools for Chinese A-shares"
 requires-python = ">=3.12"
 dependencies = [
+    "altair>=6.4.0",
+    "pandas>=3.1.2",
 ]
 
 [dependency-groups]

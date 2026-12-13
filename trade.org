@@ -281,7 +281,7 @@ It goes without saying that this first step, choosing the right instruments, is 
 :REVIEW_DATA:
 | position | ease | box | interval | due                  |
 |----------+------+-----+----------+----------------------|
-|        0 | 2.50 |   3 |     6.00 | 2026-12-12T09:22:56Z |
+|        0 | 2.50 |   4 |    14.83 | 2026-12-28T07:54:17Z |
 :END:
 
 (symbols) -> market_code -> HTTP requests -> writers -> {{refreshed}{..ed}@0} snapshots.
@@ -454,19 +454,19 @@ Beliefs should only depend on market data, not on the account.
 Flow (need update): =Market.adjusted_closes= → window return; =Market.closes= → raw price → =Belief= per symbol.
 
 Presently Belief carries the latest raw close as its price, and a momentum-derived expected return.
-It does not model uncertainty yet, and it does not consider anything other than historical data.
+The current momentum is just a placeholder: the percentage price (adjusted close) change.
 
-The current momentum is just a simple placeholder: the percentage price (adjusted close) change.
-I think for the next step we can implement a mixture of long-term momentum and short-term reversal system.
-
-But exactly how long, how short, and how to weight them: the exact values can be deferred.
-We decide the watchlist first, then analyze historical data, then make an informed decision.
+For the next version we can implement a mixture of long-term momentum and short-term reversal?
+And we should calculate some basic statistics.
+I shouold first write a notebook to visualize the data, and then see what features to use.
 
 ** open questions
 
 - estimating uncertainty (stochastic volatility as starter? or even simpler AR)
+- many instruments are strongly correlated with the market
 - joint belief modeling (with partial pooling) might give more accurate predictions
 - sentiment analysis
+- other data than historicals.
 - in the end, the different models might serve as tools an AI orchestrator use
 
 * orders
