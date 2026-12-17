@@ -2,6 +2,14 @@
 
 The high-volatility TMT/resource names are kept deliberately, with
 the position cap as the risk control.
+
+`WATCHLIST` is what the account may hold. `INDICES` are watched for the
+market picture and are never traded, so they stay out of `WATCHLIST`: the
+order logic treats anything in here as buyable.
+
+Index codes carry their exchange prefix, because the six digits alone
+are not enough: index 000001 is Shanghai's 上证指数 while stock 000001 is
+Shenzhen's 平安银行.
 """
 
 WATCHLIST: tuple[str, ...] = (
@@ -19,4 +27,9 @@ WATCHLIST: tuple[str, ...] = (
     "600276", "000538", "600196",
     # resources
     "600111",
+)
+
+INDICES: tuple[str, ...] = (
+    "sh000001",     # 上证指数
+    "sz399001",     # 深证成指
 )

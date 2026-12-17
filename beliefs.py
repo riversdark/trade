@@ -43,7 +43,7 @@ def test() -> None:
         closes = market[symbol].adjusted_closes
         assert isclose(belief.expected_return, closes[-1] / closes[0] - 1)
         assert belief.price == market[symbol].closes[-1]
-        print(symbol, belief.expected_return)
+        print(symbol, belief.expected_return)   # TODO format return to .2f percent
 
     print("\nInfer tests passed.")
 

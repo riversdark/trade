@@ -6,7 +6,18 @@ changes them, and it never places anything.
 from datetime import date
 
 from account import Account, Side
+from market import Market
 from orders import Orders, Rules
+from watches import INDICES
+
+
+def _market(market: Market) -> list[str]:
+    """The index moves the session is set against: watched, never traded."""
+    return [
+        f"  {instrument.name} {instrument.closes[-1]:>8.2f} "
+        f"({instrument.closes[-1] / instrument.closes[-2] - 1:+.2%})"
+        for symbol, instrument in market.items() if symbol in INDICES
+    ]
 
 
 def _violations(account: Account, rules: Rules) -> list[str]:
@@ -29,7 +40,8 @@ def _violations(account: Account, rules: Rules) -> list[str]:
 
 
 def report(account: Account, orders: Orders, rules: Rules,
-           as_of: date, *, names: dict[str, str]) -> str:
+           as_of: date, *, names: dict[str, str],
+           market: Market | None = None) -> str:
     """Render the session report: risk picture first, then the ticket."""
     lines = [f"\nsession {as_of}", "risk:"]
     lines.append(f"  equity {account.equity:.2f}")
@@ -46,6 +58,9 @@ def report(account: Account, orders: Orders, rules: Rules,
         lines.extend(f"    - {violation}" for violation in violations)
     else:
         lines.append("  violations: none")
+    if market:
+        lines.append("market:")
+        lines.extend(_market(market))
     if orders:
         lines.append("ticket:")
         lines.extend(

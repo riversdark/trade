@@ -37,7 +37,8 @@ def test() -> None:
 
     # a fresh account: the opening cash flow only
     account, orders = trade(as_of, LEDGER, rules)
-    first = report(account, orders, rules, as_of, names=load_names())
+    first = report(account, orders, rules, as_of,
+                   names=load_names(), market=gather(as_of))
     print(first)
     assert orders and all(order.side is Side.BUY for order in orders)
     assert "violations: none" in first
@@ -51,7 +52,8 @@ def test() -> None:
     )
     later = date(2026, 9, 1)  # next Tuesday
     account, orders = trade(later, ledger, rules)
-    second = report(account, orders, rules, later, names=load_names())
+    second = report(account, orders, rules, later,
+                    names=load_names(), market=gather(later))
     print(second)
     assert "000001" in second and "over cap" in second
 

@@ -6,6 +6,7 @@ from math import ceil, floor
 from account import Account, Position, Side
 from beliefs import Beliefs
 from market import Money, Quantity
+from watches import WATCHLIST
 
 
 @dataclass(frozen=True)
@@ -67,9 +68,12 @@ def rebalance(account: Account, beliefs: Beliefs, rules: Rules,
     # can fund these buy intentions.
     cash_to_spend = max(0.0, account.cash - rules.cash_reserve * equity)
     buys = []
+    # An allowlist, not a denial: the market indices are gathered for their
+    # information and have no shares to buy, so anything not tradable by
+    # construction never reaches a ticket.
     candidates = sorted(
         ((symbol, belief) for symbol, belief in beliefs.items()
-         if belief.expected_return > 0),
+         if belief.expected_return > 0 and symbol in WATCHLIST),
         key=lambda item: item[1].expected_return,
         reverse=True,
     )

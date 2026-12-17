@@ -202,7 +202,7 @@ I heard that the Chinese market is regime-dependent and policy-driven. how to un
 :REVIEW_DATA:
 | position | ease | box | interval | due                  |
 |----------+------+-----+----------+----------------------|
-|        0 | 2.50 |   5 |    38.74 | 2026-12-11T21:29:45Z |
+|        0 | 2.35 |   6 |    90.37 | 2027-03-14T09:18:02Z |
 |        1 | 2.50 |   6 |    87.85 | 2027-03-07T22:18:32Z |
 :END:
 
@@ -327,8 +327,8 @@ Running =python source.py= executes the live fetch checks, which write only to t
 :REVIEW_DATA:
 | position | ease | box | interval | due                  |
 |----------+------+-----+----------+----------------------|
-|        0 | 2.50 |   3 |     6.00 | 2026-12-13T00:23:50Z |
-|        1 | 2.50 |   3 |     6.00 | 2026-12-14T07:48:15Z |
+|        0 | 2.50 |   4 |    16.03 | 2026-12-30T01:25:23Z |
+|        1 | 2.50 |   4 |    13.76 | 2026-12-28T20:32:13Z |
 :END:
 
 This module defines the market types, and then gathers the point-in-time =Market= used by a session.
@@ -453,12 +453,14 @@ Beliefs should only depend on market data, not on the account.
 
 Flow (need update): =Market.adjusted_closes= → window return; =Market.closes= → raw price → =Belief= per symbol.
 
-Presently Belief carries the latest raw close as its price, and a momentum-derived expected return.
-The current momentum is just a placeholder: the percentage price (adjusted close) change.
-
-For the next version we can implement a mixture of long-term momentum and short-term reversal?
+Presently Belief carries the latest raw close as its price, and a momentum-derived expected return as the signal.
+For this version we can implement a mixture of long-term momentum and short-term reversal.
 And we should calculate some basic statistics.
+
 I shouold first write a notebook to visualize the data, and then see what features to use.
+
+What are the key characteristics of stock series?
+We should look for them in the real data.
 
 ** open questions
 
@@ -516,7 +518,41 @@ It ends with the cash released or used by the batch. Formatting and reporting st
 
 Historical performance, drawdown, attribution, and benchmark comparisons.
 These need an explicit time-series design and remain open decisions.
+* visualizations
+** instruments
+gather data, check for key characteristics, see if they can inspire modeling decisions.
+- whole data stats
+- single instrument stats
+  - dropdown picker
+  - all OCHLV data, raw vs qfq
+- two instrument stats
+  - dropdown picker for any 2 combo
 
+=nbs/instruments.py= is a marimo notebook: =.venv/bin/marimo edit nbs/instruments.py= to change it, =.venv/bin/marimo run nbs/instruments.py= to read it. Cells run on demand and are keyed by name, so the notebook is a program as much as a document.
+
+It reads the market through =market.gather=, the same door the decision path uses; the only reason a notebook one folder down can import =market= is that its first cell puts the project folder on =sys.path=. No cell calls =source.py=: the notebook is offline, like the pipeline.
+
+*** cells
+
+- =bars=, =coverage= — one row per (symbol, date) with raw and 前复权 side by side, then what the store holds against what =gather= may use. =coverage= separates two failures: the qfq file publishes a day behind raw, so the newest raw day has no published adjusted close and is carried (=Instrument.gap= lists them); and a whole name can be stale, because one fetch per name is one chance to go out of date (000001 ends 2026-10-30, weeks short of the rest).
+- =period=, =window= — the two date pickers. =chosen= is the store inside them, =usable= the names holding at least =MIN_BARS= days there. Every statistical view reads =chosen=, so a result can be charged to the window that produced it.
+- =stats=, =dispersion=, =shift=, =returns=, =linkage= — the whole watchlist inside the window: total return, annualized volatility, max drawdown, turnover per name; return against volatility; =shift= splits the window in half and re-ranks, which is the cheap test of whether a ranking is a property of the name or of the stretch; then the daily-return matrix and each name's correlation and beta against the equal-weight average of the watchlist, a crude market proxy built from the same information a belief sees.
+- =controls=, =one=, =raw_vs_qfq=, =candles= — one instrument: raw =close= against =adj_close=, and the compounded adjusted level; then raw OHLC candles (红涨绿跌) with volume, the adjusted close drawn over them. The two price views meet at the right edge and separate to the left, which is where 前复权 folds dividends backwards into history. These read the whole store, not the window: they are data views, not statistics.
+- =pair_controls=, =pair= — any two names: their levels, the ratio between them (above 1 means the first outran the second, which is what a pair trade holds), and the scatter of their daily returns with a fitted line and =r=.
+- =signal_head=, =signal=, =sweep= — the modeling question: does the past =lookback=-bar adjusted return say anything about the next =horizon= bars. =signal= answers for one instrument, as a scatter, a regression, and forward return by window octile; =sweep= answers across lookbacks from 5 to 250, pooled over all names and averaged within each.
+
+*** what it showed
+
+At a 20-bar horizon, over 640 daily bars and 27 names:
+
+- short-term reversal, not momentum. A 60-bar past return correlates about -0.11 with the next 20 bars pooled, -0.19 averaged within names. Forty of fifty lookbacks give a negative up-minus-down edge, largest near 60 bars at -1.5% per 20-bar horizon; at 250 bars the sign flips positive. A single belief feature is not enough — the window separates the two effects.
+- the effect is not shared. Per-name correlations run from -0.45 to +0.24, so a reversal rule cannot be applied uniformly across the watchlist.
+- names co-move, but weakly enough to matter. Correlation against the watchlist average tops out near 0.75 (中国平安), so each name keeps a large name-specific remainder: partial pooling rather than one shared slope.
+- the ranking belongs to the window, not to the names. Split 2021-09..2026-12 at its midpoint and re-rank each half: 中国石油 goes from 26th on return (-11.5%) to 1st (+56.9%), 比亚迪 from 3rd (+61.8%) to 27th (-30.6%), and 招商银行, which looked like the low-volatility winner of the first half, sits 18th in the second. The dispersion plot is a description of a stretch. A rule fitted on it will not survive the next one, so a v0.2 belief has to be re-checked on a window it was not fitted on.
+
+Window returns must be compounded, not divided: =(1 + r).cumprod= ratios, never one daily return over another. The latter is dimensionless nonsense and turns a zero-return day into an infinity that poisons every correlation downstream.
+
+The notebook is evidence, not implementation: a belief feature still has to be written in =beliefs.py= and tested through the pipeline, and whether the reversal survives costs is a backtest question, not a scatter question.
 * backtesting
 
 wait till I have some (paper) trading data in.
