@@ -219,22 +219,23 @@ qfq anchors to the latest, hfq anchors to the {{earliest}@1}.
 Never use qfq for long-term return calculations unless you explicitly account for the changing anchor.
 * wishful plan
 
-this system is used to help making buy/sell decisions, but the actual executions are done manually, outside the system.
-The whole workflow is one session, and every step of it is one function in one module.
-The flow is implemented by =trade.py=; the list below is the session plan:
+The system helps making buy/sell decisions, but the actual executions are done manually, outside the system. (Mainly because I don't know how to automate it.)
+
+The core workflow is one session, and every step of it is one function in one module. The list below is the session plan:
 
 #+name: wish-trade
-1. =watches=: pick the stocks to consider; for now the hand-picked =WATCHLIST=, no =research()= yet.
-2. =market = gather(as_of)=: read the watchlist from the local snapshot; sees no bar after =as_of=.
-3. =account = replay(LEDGER, as_of, names, prices)=: fold the ledger into the account state; sees no fill after =as_of=, positions marked at session prices.
-4. =beliefs = infer(market)=: statistical modeling per instrument.
-5. =orders = rebalance(account, beliefs, rules, as_of)=: explicit rules turn state and beliefs into manual order intentions.
-6. return =account= and =orders= to the caller; the session ends with the report rendered by =report.py=.
+1. do market research to get the stock watch list.
+2. gather market data for stocks on the list.
+3. infer investment beliefs for stocks on the list.
+4. replay the transaction ledger into point-in-time account.
+5. produce orders to rebalance account.
+6. execute orders, update ledgers.
+7. report session.
 
-=trade= takes its state as arguments -- =as_of= and the =ledger= -- so a caller, or a backtest, controls what the session sees. It threads that one date through every step that has a time dimension: =gather= sees no bar after it, =replay= sees no fill after it, and T+1 is computed against it.
-It returns the account it reasoned about as well as the orders, so a caller can reconcile it without gathering twice.
+=trade= takes its states (time, ledger) as arguments, so a caller, or a backtest, controls what the session sees. It threads that one date through every step that has a time dimension, and returns the account it reasoned about as well as the orders, so a caller can reconcile it without gathering twice.
 
-The ticket is deliberately not rendered inside =trade=: =trade= stays a pure state-in/orders-out function, and the caller renders the report with =report.py=.
+The ticket is deliberately not rendered inside =trade=: it stays a pure state-in/orders-out function, the caller renders the report.
+
 The risk picture *is* part of the session, not just decoration for the human, so the report leads with it, before the ticket.
 
 * watches
