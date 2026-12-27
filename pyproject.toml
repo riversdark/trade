@@ -2,7 +2,7 @@
 name = "trade"
 version = "0.1.0"
 description = "Research-first, risk-aware trading tools for Chinese A-shares"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     "pandas>=3.1.2",
 ]
