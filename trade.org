@@ -282,7 +282,7 @@ It goes without saying that this first step, choosing the right instruments, is 
 :REVIEW_DATA:
 | position | ease | box | interval | due                  |
 |----------+------+-----+----------+----------------------|
-|        0 | 2.50 |   4 |    14.83 | 2026-12-28T07:54:17Z |
+|        0 | 2.50 |   5 |    34.26 | 2027-01-31T16:22:18Z |
 :END:
 
 (symbols) -> market_code -> HTTP requests -> writers -> {{refreshed}{..ed}@0} snapshots.
@@ -328,8 +328,8 @@ Running =python source.py= executes the live fetch checks, which write only to t
 :REVIEW_DATA:
 | position | ease | box | interval | due                  |
 |----------+------+-----+----------+----------------------|
-|        0 | 2.50 |   4 |    16.03 | 2026-12-30T01:25:23Z |
-|        1 | 2.50 |   4 |    13.76 | 2026-12-28T20:32:13Z |
+|        0 | 2.50 |   5 |    43.68 | 2027-02-11T18:02:49Z |
+|        1 | 2.65 |   5 |    35.66 | 2027-02-02T16:28:36Z |
 :END:
 
 This module defines the market types, and then gathers the point-in-time =Market= used by a session.
@@ -362,12 +362,22 @@ other useful concepts, that I still don't know how to integrate:
 - DataSource, DataSnapshot, and provenance (=source= and =bars/= are the thinnest version: one source, one directory, no recorded fetch date)
 - corporate actions, suspensions, delistings, and adjustment policies
 - data-quality checks and protection against look-ahead/survivorship biases
-* account
+* account                                                   :fc:
 :PROPERTIES:
 :ID:       50d8747b-e30c-4400-ba5a-dafe86cda4d1
+:FC_CREATED: 2026-12-28T23:53:03Z
+:FC_TYPE:  cloze
+:FC_ALGO:  sm2
+:FC_CLOZE_MAX: 0
+:FC_CLOZE_TYPE: deletion
+:END:
+:REVIEW_DATA:
+| position | ease | box | interval | due                  |
+|----------+------+-----+----------+----------------------|
+|        0 | 2.65 |   3 |     6.00 | 2027-01-05T01:20:53Z |
 :END:
 
-The booking system consists of three parts: the static account (holding at any specific moment), the accumulating ledger (the total trading history), and how to replay the ledger to get the account.
+The booking system consists of three parts: the static account (holding at any specific moment), the accumulating ledger (the total trading history), and how to {{replay the ledger to get the account}@0}.
 logic flow: lot -> position -> account; cash flow + fill -> entry -> ledger; then =replay(ledger, as_of)= into account.
 
 One account contains multiple positions, and each position is a *bag of lots* rather than a quantity and an average price.
@@ -447,21 +457,54 @@ Persistence, validation, order tracking, and the cost model (fees, stamp duty, s
 5. persist the ledger (CSV, Org table, DuckDB) rather than editing a Python literal.
 6. Trade, a logical round trip or lifecycle grouping of orders and fills.
 7. reconsider float vs integer cents when the ledger must reconcile to the fen.
-* beliefs
+* beliefs                                                   :fc:
+:PROPERTIES:
+:FC_CREATED: 2026-12-28T23:51:14Z
+:FC_TYPE:  cloze
+:FC_ALGO:  sm2
+:ID:       75ebd2db-2578-4684-aafa-c081e0aedb7c
+:FC_CLOZE_MAX: 0
+:FC_CLOZE_TYPE: deletion
+:END:
+:REVIEW_DATA:
+| position | ease | box | interval | due                  |
+|----------+------+-----+----------+----------------------|
+|        0 | 2.50 |   3 |     6.00 | 2027-01-05T01:22:34Z |
+:END:
 
 Inference turns the point-in-time market into one belief per watched instrument.
 Beliefs should only depend on market data, not on the account.
 
-Flow (need update): =Market.adjusted_closes= → window return; =Market.closes= → raw price → =Belief= per symbol.
+First belief signal: =reversal_belief=.
+It flips the sign of the the =LOOKBACK= window adjusted return and shrinks it toward a zero-return prior: {{-window_return * REVERSAL_WEIGHT * n / (n + PRIOR_BARS)}@0}. A short history carries less evidence and stays closer to zero; an instrument with no adjusted closes is omitted.
 
-Presently Belief carries the latest raw close as its price, and a momentum-derived expected return as the signal.
-For this version we can implement a mixture of long-term momentum and short-term reversal.
-And we should calculate some basic statistics.
+Flow: =Market.adjusted_closes= → lookback return → shrunk reversal; =Market.closes= → raw price → =Belief= per symbol.
 
-I shouold first write a notebook to visualize the data, and then see what features to use.
+#+name: belief-reversal
+#+begin_src jupyter-python
+from datetime import date
+from math import isclose
 
-What are the key characteristics of stock series?
-We should look for them in the real data.
+from market import Bar, gather
+
+# A falling window earns a higher expected return than a rising one.
+def series(closes: tuple[float, ...]) -> Instrument:
+    bars = tuple(Bar(date(2026, 1, i + 1), c, c, c, c, 1)
+                    for i, c in enumerate(closes))
+    return Instrument("TEST", "Test", bars, bars)
+
+rising = reversal_belief(series((100.0, 110.0, 130.0)))
+falling = reversal_belief(series((130.0, 110.0, 100.0)))
+assert rising.expected_return < 0 < falling.expected_return
+assert isclose(rising.expected_return, -0.5 * (2 / 22) * 0.3)
+assert reversal_belief(series((100.0,))).expected_return == 0.0
+print(f"synthetic reversal: rising [100, 110, 130]: {rising.expected_return:+.2%}, "
+        f"falling  [130, 110, 100]: {falling.expected_return:+.2%}")
+#+end_src
+
+The planned mixture with positive long-term momentum was dropped after a split-sample check (see [[*visualizations][visualizations]]): per-name correlation of =r60= with the next 20 bars is negative in both halves (-0.114, -0.170), while =-0.5*r60 + 0.1*r250= flips sign out of sample (+0.018 → +0.136). Pooled sweeps can flatter a feature that does not generalize across names and windows.
+
+The surviving edge is modest and noisy: =beliefs.test()= checks the sign on the held-out half (mean correlation +0.024, high-minus-low +0.10% per 20 bars, positive on 17 of 30 sampled dates, with one large negative date). It is a sanity check on direction, not evidence that it clears transaction costs — that needs the cost model and a backtest.
 
 ** open questions
 
